@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Scrum OpenBot v1.0</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dashboard Scrum OpenBot <span class="version">v1.0</span></h1>
+    <p id="machine-line" class="muted">A carregar…</p>
+  </div>
+  <button id="new-card-btn" type="button">+ Cartão</button>
+</header>
+
+<section id="login-box" class="panel" hidden>
+  <h2>Entrar</h2>
+  <label>Password do dashboard
+    <input id="login-password" type="password" autocomplete="current-password">
+  </label>
+  <button id="login-btn" type="button">Entrar</button>
+  <p id="login-error" class="error"></p>
+</section>
+
+<section id="filters" class="panel" hidden>
+  <label>App <select id="f-app"><option value="">Todas</option></select></label>
+  <label>Agente <select id="f-agent"><option value="">Todos</option></select></label>
+  <label>Prioridade <select id="f-priority"><option value="">Todas</option><option>alta</option><option>media</option><option>baixa</option></select></label>
+  <label class="check"><input id="f-blocked" type="checkbox"> Só bloqueados</label>
+  <span id="status" class="muted"></span>
+</section>
+
+<section id="card-form-box" class="panel" hidden>
+  <h2 id="form-title">Novo cartão</h2>
+  <form id="card-form">
+    <input type="hidden" id="c-id">
+    <label>Título <input id="c-title" required maxlength="160"></label>
+    <label>Descrição <textarea id="c-description" rows="2"></textarea></label>
+    <div class="grid">
+      <label>App <select id="c-app"></select></label>
+      <label>Tipo <select id="c-type"></select></label>
+      <label>Prioridade <select id="c-priority"><option>alta</option><option selected>media</option><option>baixa</option></select></label>
+      <label>Esforço <select id="c-effort"><option>S</option><option selected>M</option><option>L</option></select></label>
+      <label>Agente <select id="c-agent"></select></label>
+      <label>Coluna <select id="c-column"></select></label>
+    </div>
+    <label>Critérios de aceitação <textarea id="c-criteria" rows="2" placeholder="Obrigatórios para entrar no Sprint"></textarea></label>
+    <label>Riscos <textarea id="c-risks" rows="2"></textarea></label>
+    <label>Motivo de bloqueio <input id="c-blocked" maxlength="300"></label>
+    <div class="row">
+      <button type="submit">Guardar</button>
+      <button type="button" id="form-cancel">Cancelar</button>
+      <span id="form-error" class="error"></span>
+    </div>
+  </form>
+</section>
+
+<main id="board" hidden></main>
+<script src="/app.js"></script>
+</body>
+</html>

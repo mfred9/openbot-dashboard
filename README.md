@@ -1,0 +1,47 @@
+# Dashboard Scrum OpenBot v1.0
+
+Quadro Kanban dos agentes: Ideias → Backlog → Sprint → Em curso → Revisão/Teste → Pronto para deploy → Publicado + Bloqueado.
+Tutor fora do quadro. Wake automático **não** está ativo no MVP.
+
+## Stack
+
+- HTML/CSS/JS estático (`index.html`, `styles.css`, `app.js`)
+- Função serverless Vercel Node em `api/cards.js` (regras validadas no servidor)
+- Persistência Cloudflare D1 via REST API (`lib/d1.js`), schema/seed em `schema.sql`
+- Na primeira utilização autenticada, a API aplica `schema.sql` automaticamente,
+  um statement de cada vez (`lib/init.js`), porque a Console D1 rejeita
+  multi-statement. A marca `seed_version` em `schema_meta` impede reaplicar o
+  seed, duplicar registos ou ressuscitar cartões seed apagados.
+
+## Regras no servidor
+
+- Sprint exige aprovação do Fred + critérios de aceitação.
+- Pronto para deploy exige evidência de teste.
+- Publicado exige aprovação de deploy do Fred + evidência. Deploy nunca automático.
+- Só 1 cartão Em curso.
+- Sem `DASH_PASSWORD`, acesso fechado (fail-closed).
+
+## Setup (publicação, ainda não feita)
+
+1. Cloudflare (conta `openbotfred`, gratuito): criar base D1 vazia. Não é preciso
+   aplicar `schema.sql` manualmente; a API cria tabelas e seed na primeira
+   utilização autenticada.
+2. Criar token Cloudflare com permissão mínima D1 Edit só para essa base.
+3. GitHub `mfred9`: repo privado novo com estes ficheiros.
+4. Vercel (conta atual): projeto novo ligado ao repo.
+5. Env vars na Vercel (valores só lá, nunca no repo/chat):
+
+   | Variável | Uso |
+   |---|---|
+   | `DASH_PASSWORD` | Password de entrada no dashboard |
+   | `CLOUDFLARE_ACCOUNT_ID` | Conta Cloudflare |
+   | `CLOUDFLARE_D1_DATABASE_ID` | Base D1 dos cartões |
+   | `CLOUDFLARE_API_TOKEN` | Token D1 de menor privilégio |
+
+6. Deploy de produção só com aprovação explícita do Fred.
+
+## Fases seguintes
+
+- Fase 2: quotas por provedor e estado da máquina no topo (tabelas já existem).
+- Fase 3: wake lê Sprint aprovado (`wake_jobs` preparada, inativa).
+- Fase 4: aprovação de deploy no cartão, notificações e métricas.
