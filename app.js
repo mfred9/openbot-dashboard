@@ -61,7 +61,7 @@ function filtered() {
     (!pri || c.priority === pri) && (!blockedOnly || c.column_name === 'bloqueado'));
 }
 
-function approvalsFor(id) { return state.approvals.filter((a) => a.card_id === id).map((a) => a.kind); }
+function approvalsFor(id) { return state.approvals.filter((a) => a.card_id === id && (!a.status || a.status === 'active')).map((a) => a.kind); }
 function evidenceFor(id) { return state.evidence.filter((e) => e.card_id === id); }
 function historyFor(id) { return state.history.filter((h) => h.card_id === id); }
 
@@ -86,8 +86,12 @@ function cardHtml(c) {
         <select id="move-${esc(c.id)}">${COLUMNS.map(([v, l]) => `<option value="${v}"${v === c.column_name ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <button type="button" data-act="move" data-id="${esc(c.id)}">Mover</button>
         <button type="button" class="secondary" data-act="edit" data-id="${esc(c.id)}">Editar</button>
-        ${ap.includes('sprint') ? '' : `<button type="button" class="secondary" data-act="approve-sprint" data-id="${esc(c.id)}">Aprovar Sprint (Fred)</button>`}
-        ${ap.includes('deploy') ? '' : `<button type="button" class="secondary" data-act="approve-deploy" data-id="${esc(c.id)}">Aprovar deploy (Fred)</button>`}
+        ${ap.includes('sprint')
+          ? `<button type="button" class="secondary" data-act="revoke-sprint" data-id="${esc(c.id)}">Revogar Sprint (Fred)</button>`
+          : `<button type="button" class="secondary" data-act="approve-sprint" data-id="${esc(c.id)}">Aprovar Sprint (Fred)</button>`}
+        ${ap.includes('deploy')
+          ? `<button type="button" class="secondary" data-act="revoke-deploy" data-id="${esc(c.id)}">Revogar deploy (Fred)</button>`
+          : `<button type="button" class="secondary" data-act="approve-deploy" data-id="${esc(c.id)}">Aprovar deploy (Fred)</button>`}
       </div>
       <p class="error" id="err-${esc(c.id)}"></p>
     </div>`;
@@ -182,6 +186,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (act === 'move') guard(id, () => api({ action: 'move', id, actor: 'Fred', column_name: $('move-' + id).value }));
     if (act === 'approve-sprint') guard(id, () => api({ action: 'approve', id, kind: 'sprint', approved_by: 'Fred' }));
     if (act === 'approve-deploy') guard(id, () => api({ action: 'approve', id, kind: 'deploy', approved_by: 'Fred' }));
+    if (act === 'revoke-sprint') guard(id, () => api({ action: 'revoke_approval', id, kind: 'sprint', approved_by: 'Fred' }));
+    if (act === 'revoke-deploy') guard(id, () => api({ action: 'revoke_approval', id, kind: 'deploy', approved_by: 'Fred' }));
     if (act === 'evidence') guard(id, () => api({ action: 'evidence', id, actor: 'Revisor', summary: $('ev-' + id).value }));
   });
 
