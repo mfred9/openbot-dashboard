@@ -1,8 +1,9 @@
 'use strict';
 const COLUMNS = [
-  ['ideias', 'Ideias'], ['backlog', 'Backlog'], ['sprint', 'Sprint'],
+  ['backlog', 'Backlog'], ['sprint', 'Sprint'],
   ['em_curso', 'Em curso'], ['revisao', 'Revisão/Teste'],
-  ['pronto_deploy', 'Pronto para deploy'], ['publicado', 'Publicado'], ['bloqueado', 'Bloqueado'],
+  ['pronto_deploy', 'Pronto para deploy'], ['publicado', 'Publicado'],
+  ['concluido_decidido', 'Concluído/Decidido'], ['bloqueado', 'Bloqueado'],
 ];
 const APPS = ['Painel Solar', 'Treino App', 'OpenBot/Infra', 'Outra'];
 const TYPES = ['correcao', 'melhoria', 'teste', 'infra', 'investigacao'];
@@ -124,7 +125,7 @@ function openForm(card) {
   $('c-priority').value = card ? card.priority : 'media';
   $('c-effort').value = card ? card.effort : 'M';
   $('c-agent').value = card ? card.agent || '' : '';
-  $('c-column').value = card ? card.column_name : 'ideias';
+  $('c-column').value = card ? card.column_name : 'backlog';
   $('c-column').disabled = !!card;
   $('c-criteria').value = card ? card.acceptance_criteria || '' : '';
   $('c-risks').value = card ? card.risks || '' : '';

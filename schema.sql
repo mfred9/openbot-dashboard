@@ -1,4 +1,4 @@
--- Dashboard Scrum OpenBot v1.0 — Cloudflare D1 schema + seed
+-- Dashboard Scrum OpenBot v1.1 — Cloudflare D1 schema + seed
 -- Fonte única do schema/seed. A API aplica-o automaticamente, um statement
 -- de cada vez, na primeira utilização autenticada (a Console D1 rejeita
 -- multi-statement). Também pode ser aplicado com Wrangler, se necessário.
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS cards (
   priority TEXT NOT NULL DEFAULT 'media',
   effort TEXT NOT NULL DEFAULT 'M',
   agent TEXT DEFAULT '',
-  column_name TEXT NOT NULL DEFAULT 'ideias',
+  column_name TEXT NOT NULL DEFAULT 'backlog',
   acceptance_criteria TEXT DEFAULT '',
   risks TEXT DEFAULT '',
   blocked_reason TEXT DEFAULT '',
@@ -136,6 +136,16 @@ INSERT INTO card_history (card_id, actor, action, detail)
   SELECT id,'Zé','criado','Cartão inicial real (seed v1.0)' FROM cards
   WHERE NOT EXISTS (SELECT 1 FROM card_history WHERE card_history.card_id=cards.id);
 
+-- v1.1: remover Ideias. Migra cartões existentes para Backlog com
+-- histórico, sem perda de dados. Idempotente: sem cartões em Ideias,
+-- nenhum dos statements altera registos.
+INSERT INTO card_history (card_id, actor, action, detail)
+  SELECT id, 'Zé Programador', 'movido', 'ideias → backlog (migração v1.1: coluna Ideias removida)'
+  FROM cards WHERE column_name = 'ideias';
+UPDATE cards SET column_name = 'backlog', updated_at = datetime('now')
+WHERE column_name = 'ideias';
+
 -- Marca de conclusão: impede reaplicar o seed em cold starts seguintes,
 -- incluindo ressuscitar cartões seed apagados pelo utilizador.
-INSERT OR IGNORE INTO schema_meta (key, value) VALUES ('seed_version', '1.0');
+INSERT INTO schema_meta (key, value) VALUES ('seed_version', '1.1')
+ON CONFLICT(key) DO UPDATE SET value = '1.1', updated_at = datetime('now');

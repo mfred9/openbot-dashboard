@@ -1,6 +1,6 @@
-# Dashboard Scrum OpenBot v1.0
+# Dashboard Scrum OpenBot v1.1
 
-Quadro Kanban dos agentes: Ideias → Backlog → Sprint → Em curso → Revisão/Teste → Pronto para deploy → Publicado + Bloqueado.
+Quadro Kanban dos agentes: Backlog → Sprint → Em curso → Revisão/Teste → Pronto para deploy → Publicado / Concluído/Decidido + Bloqueado. Novos cartões entram no Backlog; a antiga coluna Ideias foi removida na v1.1 e cartões que lá estivessem migram para Backlog com histórico.
 Tutor fora do quadro. Wake automático **não** está ativo no MVP.
 
 ## Stack
@@ -18,6 +18,7 @@ Tutor fora do quadro. Wake automático **não** está ativo no MVP.
 - Sprint exige aprovação do Fred + critérios de aceitação.
 - Pronto para deploy exige evidência de teste.
 - Publicado exige aprovação de deploy do Fred + evidência. Deploy nunca automático.
+- Concluído/Decidido (trabalho/decisões sem deploy) exige evidência.
 - Só 1 cartão Em curso.
 - Sem `DASH_PASSWORD`, acesso fechado (fail-closed).
 
