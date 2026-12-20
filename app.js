@@ -193,3 +193,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   load();
 });
+
+// PWA: registar service worker e aplicar atualização sem ficar preso.
+if ('serviceWorker' in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    location.reload();
+  });
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            worker.postMessage('SKIP_WAITING');
+          }
+        });
+      });
+    } catch { /* PWA é melhoria progressiva; dashboard funciona sem SW. */ }
+  });
+}
