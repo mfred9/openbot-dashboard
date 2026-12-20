@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS schema_meta (
 
 CREATE TABLE IF NOT EXISTS cards (
   id TEXT PRIMARY KEY,
+  number INTEGER,
   title TEXT NOT NULL,
   description TEXT DEFAULT '',
   app TEXT NOT NULL DEFAULT 'Outra',
@@ -167,6 +168,7 @@ BEGIN
   SELECT RAISE(ABORT, 'transicao wake invalida');
 END;
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_cards_number ON cards(number);
 CREATE INDEX IF NOT EXISTS idx_cards_column ON cards(column_name);
 CREATE INDEX IF NOT EXISTS idx_history_card ON card_history(card_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_evidence_card ON evidence(card_id);
@@ -182,14 +184,14 @@ INSERT OR IGNORE INTO machine_status (id, state, detail) VALUES
   (1, 'manual', 'Wake manual; automação por decidir');
 
 -- Cartões iniciais reais
-INSERT OR IGNORE INTO cards (id,title,description,app,type,priority,effort,agent,column_name,acceptance_criteria,risks) VALUES
-  ('solar-auth-failclosed','Corrigir authOk fail-closed','lib/db.js aceita pedidos se DASH_PASSWORD faltar. Passar a fail-closed.','Painel Solar','correcao','alta','S','Programador','backlog','Sem DASH_PASSWORD, API devolve 503/401; com senha errada 401; com senha certa funciona. Teste registado como evidência.','Não partir acesso atual em produção.'),
-  ('solar-xss-nf','Corrigir cadeia XSS nf + innerHTML','api/fatura.js aceita nf sem regex suficiente e index.html mostra em innerHTML sem escapar.','Painel Solar','correcao','alta','M','Programador','backlog','nf validado por regex no servidor; HTML escapado na apresentação; teste com payload inofensivo não executa.','Rever restantes innerHTML com dados/PDF.'),
-  ('solar-senha-session','Senha só em sessionStorage por omissão','Evitar guardar senha em localStorage por omissão.','Painel Solar','melhoria','media','S','Programador','backlog','Por omissão só sessionStorage; comportamento confirmado em teste.',''),
-  ('openbot-passo5-restauro','Passo 5: restauro do backup cifrado','Decifrar fora da máquina e testar restauro isolado.','OpenBot/Infra','teste','alta','M','Coordenador','publicado','Hash confere; restauro isolado com agentes e base de dados íntegra.','Chave privada nunca na máquina.'),
-  ('openbot-passo6-quotas','Passo 6: quotas e estabilidade','Medir máquina, providers gratuitos e gasto.','OpenBot/Infra','teste','media','S','Coordenador','publicado','Relatório com disco/RAM/CPU, gasto $0 e limites conhecidos; lacunas declaradas.','Cloudflare/Gemini por verificar sem sessão.'),
-  ('openbot-wake','Wake API sem confirmação do InstaBox','Decidir implementar sem perguntar assumindo risco ou manter manual. Fred: não perguntar nada.','OpenBot/Infra','infra','media','L','Coordenador','bloqueado','Decisão do Fred registada; se avançar, só tarefa real + quota, kill switch e anti-duplicação.','Suspensão conta/máquina, API key poderosa, duplicação.'),
-  ('openbot-tutor-modelo','Modelo principal do Tutor','Ollama não fiável. Sugestão: Cloudflare principal, Ollama reserva.','OpenBot/Infra','investigacao','baixa','S','Coordenador','bloqueado','Decisão do Fred; teste PT-PT e tool calling antes de fechar.','Tutor separado das apps.');
+INSERT OR IGNORE INTO cards (id,number,title,description,app,type,priority,effort,agent,column_name,acceptance_criteria,risks) VALUES
+  ('solar-auth-failclosed',1,'Corrigir authOk fail-closed','lib/db.js aceita pedidos se DASH_PASSWORD faltar. Passar a fail-closed.','Painel Solar','correcao','alta','S','Programador','backlog','Sem DASH_PASSWORD, API devolve 503/401; com senha errada 401; com senha certa funciona. Teste registado como evidência.','Não partir acesso atual em produção.'),
+  ('solar-xss-nf',2,'Corrigir cadeia XSS nf + innerHTML','api/fatura.js aceita nf sem regex suficiente e index.html mostra em innerHTML sem escapar.','Painel Solar','correcao','alta','M','Programador','backlog','nf validado por regex no servidor; HTML escapado na apresentação; teste com payload inofensivo não executa.','Rever restantes innerHTML com dados/PDF.'),
+  ('solar-senha-session',3,'Senha só em sessionStorage por omissão','Evitar guardar senha em localStorage por omissão.','Painel Solar','melhoria','media','S','Programador','backlog','Por omissão só sessionStorage; comportamento confirmado em teste.',''),
+  ('openbot-passo5-restauro',4,'Passo 5: restauro do backup cifrado','Decifrar fora da máquina e testar restauro isolado.','OpenBot/Infra','teste','alta','M','Coordenador','publicado','Hash confere; restauro isolado com agentes e base de dados íntegra.','Chave privada nunca na máquina.'),
+  ('openbot-passo6-quotas',5,'Passo 6: quotas e estabilidade','Medir máquina, providers gratuitos e gasto.','OpenBot/Infra','teste','media','S','Coordenador','publicado','Relatório com disco/RAM/CPU, gasto $0 e limites conhecidos; lacunas declaradas.','Cloudflare/Gemini por verificar sem sessão.'),
+  ('openbot-wake',6,'Wake API sem confirmação do InstaBox','Decidir implementar sem perguntar assumindo risco ou manter manual. Fred: não perguntar nada.','OpenBot/Infra','infra','media','L','Coordenador','bloqueado','Decisão do Fred registada; se avançar, só tarefa real + quota, kill switch e anti-duplicação.','Suspensão conta/máquina, API key poderosa, duplicação.'),
+  ('openbot-tutor-modelo',7,'Modelo principal do Tutor','Ollama não fiável. Sugestão: Cloudflare principal, Ollama reserva.','OpenBot/Infra','investigacao','baixa','S','Coordenador','bloqueado','Decisão do Fred; teste PT-PT e tool calling antes de fechar.','Tutor separado das apps.');
 
 UPDATE cards SET blocked_reason='Decisão do Fred pendente'
 WHERE id IN ('openbot-wake','openbot-tutor-modelo') AND blocked_reason='';
@@ -220,5 +222,9 @@ WHERE column_name = 'ideias';
 
 -- Marca de conclusão: impede reaplicar o seed em cold starts seguintes,
 -- incluindo ressuscitar cartões seed apagados pelo utilizador.
-INSERT INTO schema_meta (key, value) VALUES ('seed_version', '1.2')
-ON CONFLICT(key) DO UPDATE SET value = '1.2', updated_at = datetime('now');
+-- Contador nunca abaixo do maior número existente (seed fixo 1-7 incluído).
+INSERT INTO schema_meta (key, value)
+  SELECT 'card_number_counter', CAST(COALESCE(MAX(number),0) AS TEXT) FROM cards WHERE 1
+  ON CONFLICT(key) DO UPDATE SET value = MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER));
+INSERT INTO schema_meta (key, value) VALUES ('seed_version', '1.4')
+ON CONFLICT(key) DO UPDATE SET value = '1.4', updated_at = datetime('now');
