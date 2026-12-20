@@ -29,8 +29,9 @@ try {
     headers:{ Authorization:`Bearer ${process.env.GITHUB_TOKEN}`, 'Content-Type':'application/json' },
     body: JSON.stringify({ model: process.env.REVIEW_MODEL || 'openai/gpt-4o-mini',
       messages:[{ role:'user', content: R.reviewPrompt({ title: issue.title, issueBody: issue.body, diff }) }] }) });
-  if (!r.ok) throw new Error(`GitHub Models ${r.status} ${await r.text()}`);
-  const j = await r.json();
+  const raw = await r.text();
+  if (!r.ok) throw new Error(`GitHub Models ${r.status} ${raw.slice(0,300)}`);
+  let j; try { j = JSON.parse(raw); } catch { throw new Error(`GitHub Models resposta não-JSON: ${raw.slice(0,200)}`); }
   reviewText = j.choices[0].message.content;
   verdict = R.parseVerdict(reviewText);
 } catch (e) {
