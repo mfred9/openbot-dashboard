@@ -104,12 +104,18 @@ module.exports = async (req, res) => {
         column_name: 'backlog', acceptance_criteria: clean(body.acceptance_criteria),
         risks: clean(body.risks), blocked_reason: clean(body.blocked_reason, 300),
       };
-      const inserted = await d1Query(
+      // Contador atómico em schema_meta: UPDATE...RETURNING serializa
+      // criações simultâneas sem duplicar números.
+      const counter = await d1Query(
+        `UPDATE schema_meta SET value = CAST(value AS INTEGER) + 1, updated_at = datetime('now')
+         WHERE key = 'card_number_counter' RETURNING CAST(value AS INTEGER) AS n`);
+      if (!counter.length) return fail(res, 500, 'Contador de cartões não inicializado.');
+      card.number = counter[0].n;
+      await d1Query(
         `INSERT INTO cards (id,number,title,description,app,type,priority,effort,agent,column_name,acceptance_criteria,risks,blocked_reason)
-         VALUES (?,(SELECT COALESCE(MAX(number),0)+1 FROM cards),?,?,?,?,?,?,?,?,?,?,?) RETURNING number`,
-        [card.id, card.title, card.description, card.app, card.type, card.priority, card.effort, card.agent, card.column_name, card.acceptance_criteria, card.risks, card.blocked_reason]);
-      card.number = inserted[0] ? inserted[0].number : null;
-      await history(id, body.actor, 'criado', title);
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [card.id, card.number, card.title, card.description, card.app, card.type, card.priority, card.effort, card.agent, card.column_name, card.acceptance_criteria, card.risks, card.blocked_reason]);
+      await history(id, body.actor, 'criado', `#${String(card.number).padStart(3, '0')} ${title}`);
       if (column !== 'backlog') {
         const err = await validateMove(card, column);
         if (err) return fail(res, 422, `Cartão criado em Backlog. ${err}`);

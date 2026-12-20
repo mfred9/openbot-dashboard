@@ -58,7 +58,10 @@ async function load() {
 function filtered() {
   const app = $('f-app').value, agent = $('f-agent').value, pri = $('f-priority').value;
   const blockedOnly = $('f-blocked').checked;
+  const q = ($('f-search').value || '').trim().toLowerCase();
+  const qNum = q.replace(/^#/, '').replace(/^0+(?=\d)/, '');
   return state.cards.filter((c) =>
+    (!q || c.title.toLowerCase().includes(q) || String(c.number) === qNum) &&
     (!app || c.app === app) && (!agent || c.agent === agent) &&
     (!pri || c.priority === pri) && (!blockedOnly || c.column_name === 'bloqueado'));
 }
@@ -151,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
   fillSelect($('c-app'), APPS); $('c-app').insertAdjacentHTML('afterbegin', '<option value="">Selecionar projeto…</option>'); $('c-app').required = true; fillSelect($('c-type'), TYPES);
   fillSelect($('c-agent'), AGENTS); fillSelect($('c-column'), COLUMNS);
   ['f-app', 'f-agent', 'f-priority', 'f-blocked'].forEach((id) => $(id).addEventListener('change', render));
+  $('f-search').addEventListener('input', render);
 
   $('login-btn').addEventListener('click', async () => {
     try {

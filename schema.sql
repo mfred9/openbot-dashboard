@@ -222,5 +222,6 @@ WHERE column_name = 'ideias';
 
 -- Marca de conclusão: impede reaplicar o seed em cold starts seguintes,
 -- incluindo ressuscitar cartões seed apagados pelo utilizador.
+INSERT OR IGNORE INTO schema_meta (key, value) VALUES ('card_number_counter', '7');
 INSERT INTO schema_meta (key, value) VALUES ('seed_version', '1.3')
 ON CONFLICT(key) DO UPDATE SET value = '1.3', updated_at = datetime('now');
