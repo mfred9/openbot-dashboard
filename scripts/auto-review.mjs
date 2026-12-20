@@ -25,7 +25,7 @@ try {
   if (!issues.length) throw new Error('PR sem Refs #NN');
   const diff = await rest(`/repos/${repo}/pulls/${pr.number}`, 'GET', null, 'application/vnd.github.diff');
   const issue = await rest(`/repos/${repo}/issues/${issues[0]}`);
-  const r = await fetch('https://models.github.ai/inference/chat/completions', { method:'POST',
+  const r = await fetch('https://models.inference.ai.azure.com/chat/completions', { method:'POST',
     headers:{ Authorization:`Bearer ${process.env.GITHUB_TOKEN}`, 'Content-Type':'application/json' },
     body: JSON.stringify({ model: process.env.REVIEW_MODEL || 'openai/gpt-4o-mini',
       messages:[{ role:'user', content: R.reviewPrompt({ title: issue.title, issueBody: issue.body, diff }) }] }) });
