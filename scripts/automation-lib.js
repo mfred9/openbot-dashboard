@@ -47,10 +47,20 @@ function gateAllows(aprovacao, veredito, dispensa) {
   return aprovacao === 'Aprovado' && (veredito === 'APROVAR' || dispensa === true);
 }
 function verdictFromReview(state, login, commitId, headSha) {
-  if (!/copilot/i.test(login || '')) return null;
+  if (login !== 'copilot-pull-request-reviewer[bot]') return null;
   if (commitId && headSha && commitId !== headSha) return null; // review de commit antigo/spoof
   if (state === 'APPROVED') return VEREDITO.aprovar;
   if (state === 'CHANGES_REQUESTED') return VEREDITO.corrigir;
   return VEREDITO.pendente;
 }
 module.exports = { PROJECT_ID, FIELDS, STATUS, VEREDITO, linkedIssues, reviewLinks, reviewBase, EXECUTOR_LINE, gateAllows, verdictFromReview };
+
+// Dispensa: último evento label/unlabel do Fred decide; expira 7d.
+function dispensaValida(events, now = Date.now()) {
+  const ev = (events || []).filter(e => e.label && e.label.name === 'dispensa-revisao-fred'
+    && e.actor && e.actor.login === 'mfred9')
+    .sort((a,b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const last = ev[ev.length - 1];
+  return !!last && last.__typename !== 'UnlabeledEvent' && now - Date.parse(last.createdAt) < 7*864e5;
+}
+module.exports.dispensaValida = dispensaValida;
