@@ -19,7 +19,7 @@
     const end = rest.findIndex((l) => {
       const t = l.trim();
       return /^#{1,3}\s+\S/.test(t)
-        || /^\*{0,2}[A-ZÀ-Ú][^:\n]{1,40}\*{0,2}:\s*$/.test(t);
+        || /^\*{0,2}[A-ZÀ-Ú][^:\n*]{1,40}(?::\*{0,2}|\*{0,2}:)\s*$/.test(t);
     });
     return (end < 0 ? rest : rest.slice(0, end)).join('\n').trim();
   }
