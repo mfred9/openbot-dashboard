@@ -6,6 +6,8 @@ const COLUMNS = [
   ['concluido_decidido', 'Concluído/Decidido'], ['bloqueado', 'Bloqueado'],
 ];
 const APPS = ['Painel Solar', 'Treino App', 'OpenBot/Infra', 'Outra'];
+const APP_COLORS = { 'Painel Solar': '#fbbf24', 'Treino App': '#34d399', 'OpenBot/Infra': '#38bdf8', 'Outra': '#94a3b8' };
+const fmtNumber = (n) => (n == null ? '#---' : '#' + String(n).padStart(3, '0'));
 const TYPES = ['correcao', 'melhoria', 'teste', 'infra', 'investigacao'];
 const AGENTS = ['', 'Coordenador', 'Programador', 'Revisor', 'Investigador'];
 let state = { cards: [], evidence: [], approvals: [], history: [] };
@@ -96,10 +98,11 @@ function cardHtml(c) {
       <p class="error" id="err-${esc(c.id)}"></p>
     </div>`;
   }
-  return `<article class="card ${esc(c.priority)}">
-    <h3 data-act="toggle" data-id="${esc(c.id)}">${esc(c.title)}</h3>
+  const color = APP_COLORS[c.app] || '#f87171';
+  return `<article class="card ${esc(c.priority)}" style="border-left-color:${color}">
+    <h3 data-act="toggle" data-id="${esc(c.id)}"><span class="muted">${fmtNumber(c.number)}</span> ${esc(c.title)}</h3>
     <div class="meta">
-      <span class="badge">${esc(c.app)}</span><span class="badge">${esc(c.priority)}</span>
+      <span class="badge" style="border:1px solid ${color};color:${color}">${esc(APPS.includes(c.app) ? c.app : 'Sem projeto')}</span><span class="badge">${esc(c.priority)}</span>
       <span class="badge">${esc(c.effort)}</span>${c.agent ? `<span class="badge">${esc(c.agent)}</span>` : ''}
       ${ap.includes('sprint') ? '<span class="badge ok">Sprint aprovado</span>' : ''}
       ${ap.includes('deploy') ? '<span class="badge ok">Deploy aprovado</span>' : ''}
@@ -124,7 +127,7 @@ function openForm(card) {
   $('c-id').value = card ? card.id : '';
   $('c-title').value = card ? card.title : '';
   $('c-description').value = card ? card.description || '' : '';
-  $('c-app').value = card ? card.app : 'Outra';
+  $('c-app').value = card ? card.app : '';
   $('c-type').value = card ? card.type : 'melhoria';
   $('c-priority').value = card ? card.priority : 'media';
   $('c-effort').value = card ? card.effort : 'M';
@@ -145,7 +148,7 @@ async function guard(id, fn) {
 document.addEventListener('DOMContentLoaded', () => {
   fillSelect($('f-app'), APPS, true);
   fillSelect($('f-agent'), AGENTS.filter(Boolean), true);
-  fillSelect($('c-app'), APPS); fillSelect($('c-type'), TYPES);
+  fillSelect($('c-app'), APPS); $('c-app').insertAdjacentHTML('afterbegin', '<option value="">Selecionar projeto…</option>'); $('c-app').required = true; fillSelect($('c-type'), TYPES);
   fillSelect($('c-agent'), AGENTS); fillSelect($('c-column'), COLUMNS);
   ['f-app', 'f-agent', 'f-priority', 'f-blocked'].forEach((id) => $(id).addEventListener('change', render));
 
@@ -163,6 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('card-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = $('c-id').value;
+    if (!$('c-app').value) { $('form-error').textContent = 'Projeto obrigatório.'; return; }
     const payload = {
       action: id ? 'update' : 'create', id, actor: 'Fred',
       title: $('c-title').value, description: $('c-description').value,

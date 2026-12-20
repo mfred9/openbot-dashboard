@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard Scrum OpenBot v1.3</title>
+<title>Dashboard Scrum OpenBot v1.4</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0f172a">
 <link rel="icon" href="/api/icon?size=192" type="image/png">
@@ -13,7 +13,7 @@
 <body>
 <header>
   <div>
-    <h1>Dashboard Scrum OpenBot <span class="version">v1.3</span></h1>
+    <h1>Dashboard Scrum OpenBot <span class="version">v1.4</span></h1>
     <p id="machine-line" class="muted">A carregar…</p>
   </div>
   <button id="new-card-btn" type="button">+ Cartão</button>
@@ -34,6 +34,12 @@
   <label>Prioridade <select id="f-priority"><option value="">Todas</option><option>alta</option><option>media</option><option>baixa</option></select></label>
   <label class="check"><input id="f-blocked" type="checkbox"> Só bloqueados</label>
   <span id="status" class="muted"></span>
+  <span class="muted">Projetos:
+    <span style="color:#fbbf24">● Painel Solar</span>
+    <span style="color:#34d399">● Treino App</span>
+    <span style="color:#38bdf8">● OpenBot/Infra</span>
+    <span style="color:#94a3b8">● Outra</span>
+  </span>
 </section>
 
 <section id="card-form-box" class="panel" hidden>
@@ -43,7 +49,7 @@
     <label>Título <input id="c-title" required maxlength="160"></label>
     <label>Descrição <textarea id="c-description" rows="2"></textarea></label>
     <div class="grid">
-      <label>App <select id="c-app"></select></label>
+      <label>Projeto * <select id="c-app" required></select></label>
       <label>Tipo <select id="c-type"></select></label>
       <label>Prioridade <select id="c-priority"><option>alta</option><option selected>media</option><option>baixa</option></select></label>
       <label>Esforço <select id="c-effort"><option>S</option><option selected>M</option><option>L</option></select></label>

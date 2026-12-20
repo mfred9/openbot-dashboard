@@ -1,4 +1,4 @@
-// API única do dashboard v1.3. Regras de segurança validadas no servidor.
+// API única do dashboard v1.4. Regras de segurança validadas no servidor.
 const { d1Query } = require('../lib/d1');
 const { ensureInitialized } = require('../lib/init');
 const { isAuthed, checkPassword, expectedHash } = require('../lib/auth');
@@ -88,25 +88,27 @@ module.exports = async (req, res) => {
         d1Query('SELECT * FROM machine_status WHERE id=1'),
         d1Query('SELECT * FROM quota_snapshots ORDER BY created_at DESC LIMIT 20'),
       ]);
-      return send(res, 200, { ok: true, version: '1.3', cards, evidence, approvals, history: hist, agents, machine: machine[0] || null, quotas });
+      return send(res, 200, { ok: true, version: '1.4', cards, evidence, approvals, history: hist, agents, machine: machine[0] || null, quotas });
     }
 
     if (action === 'create') {
       const title = clean(body.title, 160);
       if (!title) return fail(res, 400, 'Título obrigatório.');
+      if (!APPS.includes(body.app)) return fail(res, 400, 'Projeto obrigatório: selecionar Painel Solar, Treino App, OpenBot/Infra ou Outra.');
       const id = 'card-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       const column = pick(body.column_name, COLUMNS, 'backlog');
       const card = {
-        id, title, description: clean(body.description), app: pick(body.app, APPS, 'Outra'),
+        id, title, description: clean(body.description), app: body.app,
         type: pick(body.type, TYPES, 'melhoria'), priority: pick(body.priority, PRIORITIES, 'media'),
         effort: pick(body.effort, EFFORTS, 'M'), agent: pick(body.agent, AGENTS, ''),
         column_name: 'backlog', acceptance_criteria: clean(body.acceptance_criteria),
         risks: clean(body.risks), blocked_reason: clean(body.blocked_reason, 300),
       };
-      await d1Query(
-        `INSERT INTO cards (id,title,description,app,type,priority,effort,agent,column_name,acceptance_criteria,risks,blocked_reason)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      const inserted = await d1Query(
+        `INSERT INTO cards (id,number,title,description,app,type,priority,effort,agent,column_name,acceptance_criteria,risks,blocked_reason)
+         VALUES (?,(SELECT COALESCE(MAX(number),0)+1 FROM cards),?,?,?,?,?,?,?,?,?,?,?) RETURNING number`,
         [card.id, card.title, card.description, card.app, card.type, card.priority, card.effort, card.agent, card.column_name, card.acceptance_criteria, card.risks, card.blocked_reason]);
+      card.number = inserted[0] ? inserted[0].number : null;
       await history(id, body.actor, 'criado', title);
       if (column !== 'backlog') {
         const err = await validateMove(card, column);
@@ -114,7 +116,7 @@ module.exports = async (req, res) => {
         await d1Query("UPDATE cards SET column_name=?, updated_at=datetime('now') WHERE id=?", [column, id]);
         await history(id, body.actor, 'movido', `backlog → ${column}`);
       }
-      return send(res, 200, { ok: true, id });
+      return send(res, 200, { ok: true, id, number: card.number });
     }
 
     const id = clean(body.id, 120);
@@ -123,6 +125,9 @@ module.exports = async (req, res) => {
     if (!card) return fail(res, 404, 'Cartão não encontrado.');
 
     if (action === 'update') {
+      if (body.app !== undefined && !APPS.includes(body.app)) {
+        return fail(res, 400, 'Projeto obrigatório: selecionar Painel Solar, Treino App, OpenBot/Infra ou Outra.');
+      }
       const next = {
         title: clean(body.title, 160) || card.title,
         description: clean(body.description), app: pick(body.app, APPS, card.app),
