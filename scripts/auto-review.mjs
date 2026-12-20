@@ -29,14 +29,14 @@ try {
   // (OpenRouter :free / Gemini free) com secret REVIEW_API_KEY no Actions.
   if (!process.env.REVIEW_API_KEY) throw new Error('secret REVIEW_API_KEY em falta');
   const r = await fetch(process.env.REVIEW_API_URL || 'https://openrouter.ai/api/v1/chat/completions', { method:'POST',
-    headers:{ Authorization:`Bearer ${process.env.REVIEW_API_KEY}`, 'Content-Type':'application/json' },
+    signal: AbortSignal.timeout(60000), headers:{ Authorization:`Bearer ${process.env.REVIEW_API_KEY}`, 'Content-Type':'application/json' },
     body: JSON.stringify({ model: process.env.REVIEW_MODEL || 'deepseek/deepseek-chat-v3-0324:free',
       messages:[{ role:'user', content: R.reviewPrompt({ title: issue.title, issueBody: issue.body, diff }) }] }) });
   const raw = await r.text();
   if (!r.ok) throw new Error(`Modelo revisão ${r.status} ${raw.slice(0,300)}`);
   let j; try { j = JSON.parse(raw); } catch { throw new Error(`Modelo revisão resposta não-JSON: ${raw.slice(0,200)}`); }
   reviewText = j.choices[0].message.content;
-  verdict = R.parseVerdict(reviewText);
+  verdict = diff.length > 60000 ? 'BLOQUEAR' : R.parseVerdict(reviewText); // diff truncado nunca aprova
 } catch (e) {
   reviewText = `Revisão automática falhou (fail-closed BLOQUEAR): ${e.message}`;
   verdict = 'BLOQUEAR';
