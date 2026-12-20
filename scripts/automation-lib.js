@@ -46,8 +46,9 @@ function reviewLinks(args) {
 function gateAllows(aprovacao, veredito, dispensa) {
   return aprovacao === 'Aprovado' && (veredito === 'APROVAR' || dispensa === true);
 }
-function verdictFromReview(state, login) {
+function verdictFromReview(state, login, commitId, headSha) {
   if (!/copilot/i.test(login || '')) return null;
+  if (commitId && headSha && commitId !== headSha) return null; // review de commit antigo/spoof
   if (state === 'APPROVED') return VEREDITO.aprovar;
   if (state === 'CHANGES_REQUESTED') return VEREDITO.corrigir;
   return VEREDITO.pendente;

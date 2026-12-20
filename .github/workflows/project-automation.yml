@@ -5,13 +5,22 @@ on:
   pull_request_review:
     types: [submitted, edited, dismissed]
   deployment_status:
+  issues:
+    types: [labeled, unlabeled, edited]
 permissions:
   contents: read
   pull-requests: write
   issues: write
   models: read
 jobs:
+  testes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test test/*.test.js
   gate-aprovacao-fred:
+    needs: [automacao, revisao-automatica, testes]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
