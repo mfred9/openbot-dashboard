@@ -1,9 +1,9 @@
-// API única do dashboard v1.0. Regras de segurança validadas no servidor.
+// API única do dashboard v1.1. Regras de segurança validadas no servidor.
 const { d1Query } = require('../lib/d1');
 const { ensureInitialized } = require('../lib/init');
 const { isAuthed, checkPassword, expectedHash } = require('../lib/auth');
 
-const COLUMNS = ['ideias', 'backlog', 'sprint', 'em_curso', 'revisao', 'pronto_deploy', 'publicado', 'bloqueado'];
+const COLUMNS = ['backlog', 'sprint', 'em_curso', 'revisao', 'pronto_deploy', 'publicado', 'concluido_decidido', 'bloqueado'];
 const APPS = ['Painel Solar', 'Treino App', 'OpenBot/Infra', 'Outra'];
 const TYPES = ['correcao', 'melhoria', 'teste', 'infra', 'investigacao'];
 const PRIORITIES = ['alta', 'media', 'baixa'];
@@ -29,8 +29,9 @@ async function getCard(id) {
   return rows[0] || null;
 }
 
-// Regras: Sprint exige aprovação Fred + critérios; Pronto exige evidência;
-// Publicado exige aprovação deploy; só 1 Em curso.
+// Regras: Sprint exige aprovação Fred + critérios; Pronto e
+// Concluído/Decidido exigem evidência; Publicado exige aprovação deploy
+// + evidência; só 1 Em curso.
 async function validateMove(card, target) {
   if (!COLUMNS.includes(target)) return 'Coluna inválida.';
   if (target === 'sprint') {
@@ -41,6 +42,10 @@ async function validateMove(card, target) {
   if (target === 'pronto_deploy') {
     const ev = await d1Query('SELECT id FROM evidence WHERE card_id=? LIMIT 1', [card.id]);
     if (!ev.length) return 'Sem evidência de teste não entra em Pronto para deploy.';
+  }
+  if (target === 'concluido_decidido') {
+    const ev = await d1Query('SELECT id FROM evidence WHERE card_id=? LIMIT 1', [card.id]);
+    if (!ev.length) return 'Sem evidência não fica Concluído/Decidido.';
   }
   if (target === 'publicado') {
     const ap = await d1Query("SELECT id FROM approvals WHERE card_id=? AND kind='deploy'", [card.id]);
@@ -83,19 +88,19 @@ module.exports = async (req, res) => {
         d1Query('SELECT * FROM machine_status WHERE id=1'),
         d1Query('SELECT * FROM quota_snapshots ORDER BY created_at DESC LIMIT 20'),
       ]);
-      return send(res, 200, { ok: true, version: '1.0', cards, evidence, approvals, history: hist, agents, machine: machine[0] || null, quotas });
+      return send(res, 200, { ok: true, version: '1.1', cards, evidence, approvals, history: hist, agents, machine: machine[0] || null, quotas });
     }
 
     if (action === 'create') {
       const title = clean(body.title, 160);
       if (!title) return fail(res, 400, 'Título obrigatório.');
       const id = 'card-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-      const column = pick(body.column_name, COLUMNS, 'ideias');
+      const column = pick(body.column_name, COLUMNS, 'backlog');
       const card = {
         id, title, description: clean(body.description), app: pick(body.app, APPS, 'Outra'),
         type: pick(body.type, TYPES, 'melhoria'), priority: pick(body.priority, PRIORITIES, 'media'),
         effort: pick(body.effort, EFFORTS, 'M'), agent: pick(body.agent, AGENTS, ''),
-        column_name: 'ideias', acceptance_criteria: clean(body.acceptance_criteria),
+        column_name: 'backlog', acceptance_criteria: clean(body.acceptance_criteria),
         risks: clean(body.risks), blocked_reason: clean(body.blocked_reason, 300),
       };
       await d1Query(
@@ -103,11 +108,11 @@ module.exports = async (req, res) => {
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
         [card.id, card.title, card.description, card.app, card.type, card.priority, card.effort, card.agent, card.column_name, card.acceptance_criteria, card.risks, card.blocked_reason]);
       await history(id, body.actor, 'criado', title);
-      if (column !== 'ideias') {
+      if (column !== 'backlog') {
         const err = await validateMove(card, column);
-        if (err) return fail(res, 422, `Cartão criado em Ideias. ${err}`);
+        if (err) return fail(res, 422, `Cartão criado em Backlog. ${err}`);
         await d1Query("UPDATE cards SET column_name=?, updated_at=datetime('now') WHERE id=?", [column, id]);
-        await history(id, body.actor, 'movido', `ideias → ${column}`);
+        await history(id, body.actor, 'movido', `backlog → ${column}`);
       }
       return send(res, 200, { ok: true, id });
     }
