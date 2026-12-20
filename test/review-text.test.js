@@ -20,3 +20,18 @@ test('com secção copia secção, não descrição inteira', () => {
   const t = build({ title: 'X', description: 'Antes\nClaude/Chatgpt\nSó isto.' }, []);
   assert.strictEqual(t, 'Só isto.');
 });
+
+test('menção sem secção não ativa botão', () => {
+  assert.strictEqual(extractSection('Falar com Claude/ChatGPT sobre isto.\nOutra linha.'), '');
+  assert.strictEqual(extractSection('Texto para Claude/ChatGPT: rever PR.'), '');
+});
+test('para em secção plain-label seguinte', () => {
+  const d = 'Claude/Chatgpt\nRevê o PR.\nRiscos:\nNão copiar.';
+  assert.strictEqual(extractSection(d), 'Revê o PR.');
+  const d2 = '**Claude/ChatGPT:**\nRevê.\n**Notas:**\nFora.';
+  assert.strictEqual(extractSection(d2), 'Revê.');
+});
+test('heading inline na mesma linha não é título', () => {
+  assert.strictEqual(extractSection('## Claude/Chatgpt rever o PR\nTexto.'), '');
+  assert.strictEqual(extractSection('Claude/Chatgpt rever o PR\nTexto.'), '');
+});

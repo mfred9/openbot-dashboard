@@ -9,12 +9,18 @@
   function extractSection(description) {
     const text = String(description || '');
     const lines = text.split('\n');
-    const start = lines.findIndex((l) =>
-      /claude\s*\/?\s*chatgpt/i.test(l) && l.trim().length < 80);
+    // Título ancorado: a linha é só «Claude/Chatgpt» (heading/bold/dois-pontos
+    // opcionais). Menções em frases não contam como secção.
+    const titleRe = /^\s{0,3}#{0,3}\s*\*{0,2}claude\s*\/\s*chatgpt\s*:?\*{0,2}\s*:?\s*$/i;
+    const start = lines.findIndex((l) => titleRe.test(l));
     if (start < 0) return '';
     const rest = lines.slice(start + 1);
-    const end = rest.findIndex((l) => /^#{1,3}\s+\S/.test(l.trim())
-      && !/claude\s*\/?\s*chatgpt/i.test(l));
+    // Para em heading ou secção plain-label («Riscos:», «**Notas:**»).
+    const end = rest.findIndex((l) => {
+      const t = l.trim();
+      return /^#{1,3}\s+\S/.test(t)
+        || /^\*{0,2}[A-ZÀ-Ú][^:\n]{1,40}\*{0,2}:\s*$/.test(t);
+    });
     return (end < 0 ? rest : rest.slice(0, end)).join('\n').trim();
   }
 
