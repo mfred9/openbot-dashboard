@@ -1,4 +1,4 @@
-// API única do dashboard v1.2. Regras de segurança validadas no servidor.
+// API única do dashboard v1.3. Regras de segurança validadas no servidor.
 const { d1Query } = require('../lib/d1');
 const { ensureInitialized } = require('../lib/init');
 const { isAuthed, checkPassword, expectedHash } = require('../lib/auth');
@@ -88,7 +88,7 @@ module.exports = async (req, res) => {
         d1Query('SELECT * FROM machine_status WHERE id=1'),
         d1Query('SELECT * FROM quota_snapshots ORDER BY created_at DESC LIMIT 20'),
       ]);
-      return send(res, 200, { ok: true, version: '1.2', cards, evidence, approvals, history: hist, agents, machine: machine[0] || null, quotas });
+      return send(res, 200, { ok: true, version: '1.3', cards, evidence, approvals, history: hist, agents, machine: machine[0] || null, quotas });
     }
 
     if (action === 'create') {
