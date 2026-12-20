@@ -1,4 +1,4 @@
-// Revisão automática em Actions com GitHub Models (gratuito, GITHUB_TOKEN).
+// Revisão automática em Actions com Modelo revisão (gratuito, GITHUB_TOKEN).
 // Fail-closed: erro/sem veredito -> BLOQUEAR registado, gate continua fechado.
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
@@ -25,13 +25,16 @@ try {
   if (!issues.length) throw new Error('PR sem Refs #NN');
   const diff = await rest(`/repos/${repo}/pulls/${pr.number}`, 'GET', null, 'application/vnd.github.diff');
   const issue = await rest(`/repos/${repo}/issues/${issues[0]}`);
-  const r = await fetch('https://models.inference.ai.azure.com/chat/completions', { method:'POST',
-    headers:{ Authorization:`Bearer ${process.env.GITHUB_TOKEN}`, 'Content-Type':'application/json' },
-    body: JSON.stringify({ model: process.env.REVIEW_MODEL || 'openai/gpt-4o-mini',
+  // Modelo revisão retirado 2026-07: endpoint OpenAI-compatível configurável
+  // (OpenRouter :free / Gemini free) com secret REVIEW_API_KEY no Actions.
+  if (!process.env.REVIEW_API_KEY) throw new Error('secret REVIEW_API_KEY em falta');
+  const r = await fetch(process.env.REVIEW_API_URL || 'https://openrouter.ai/api/v1/chat/completions', { method:'POST',
+    headers:{ Authorization:`Bearer ${process.env.REVIEW_API_KEY}`, 'Content-Type':'application/json' },
+    body: JSON.stringify({ model: process.env.REVIEW_MODEL || 'deepseek/deepseek-chat-v3-0324:free',
       messages:[{ role:'user', content: R.reviewPrompt({ title: issue.title, issueBody: issue.body, diff }) }] }) });
   const raw = await r.text();
-  if (!r.ok) throw new Error(`GitHub Models ${r.status} ${raw.slice(0,300)}`);
-  let j; try { j = JSON.parse(raw); } catch { throw new Error(`GitHub Models resposta não-JSON: ${raw.slice(0,200)}`); }
+  if (!r.ok) throw new Error(`Modelo revisão ${r.status} ${raw.slice(0,300)}`);
+  let j; try { j = JSON.parse(raw); } catch { throw new Error(`Modelo revisão resposta não-JSON: ${raw.slice(0,200)}`); }
   reviewText = j.choices[0].message.content;
   verdict = R.parseVerdict(reviewText);
 } catch (e) {

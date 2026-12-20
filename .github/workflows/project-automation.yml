@@ -46,4 +46,7 @@ jobs:
           PAYLOAD: ${{ toJSON(github.event) }}
           PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEW_API_KEY: ${{ secrets.REVIEW_API_KEY }}
+          REVIEW_API_URL: ${{ vars.REVIEW_API_URL }}
+          REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
         run: node scripts/auto-review.mjs
