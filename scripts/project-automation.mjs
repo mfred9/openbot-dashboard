@@ -25,14 +25,14 @@ async function rest(path, method='GET', body) {
 const pToken = process.env.PROJECT_TOKEN;
 async function itemForIssue(number) {
   const [owner, name] = repo.split('/');
-  const d = await gql(pToken, `query($o:String!,$n:String!,$num:Int!){repository(owner:$o,name:$n){issue(number:$num){id title url labels(first:20){nodes{name}} projectItems(first:10){nodes{id project{id} fieldValues(first:20){nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`,
+  const d = await gql(pToken, `query($o:String!,$n:String!,$num:Int!){repository(owner:$o,name:$n){issue(number:$num){id title url labels(first:20){nodes{name}} timelineItems(first:50,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{label{name} actor{login}}}} projectItems(first:10){nodes{id project{id} fieldValues(first:20){nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`,
     { o: owner, n: name, num: number });
   const issue = d.repository.issue;
   const item = issue.projectItems.nodes.find(i => i.project.id === L.PROJECT_ID);
   if (!item) return null;
   const fields = {};
   for (const v of item.fieldValues.nodes) if (v.field) fields[v.field.name] = v.name ?? v.number;
-  return { issue, item, fields, dispensa: issue.labels.nodes.some(l => l.name === 'dispensa-revisao-fred') };
+  return { issue, item, fields, dispensa: issue.timelineItems.nodes.some(e => e.label && e.label.name === 'dispensa-revisao-fred' && e.actor && e.actor.login === 'mfred9') };
 }
 async function setField(itemId, fieldId, value) {
   await gql(pToken, `mutation($p:ID!,$i:ID!,$f:ID!,$v:ProjectV2FieldValue!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:$v}){projectV2Item{id}}}`,
@@ -41,7 +41,8 @@ async function setField(itemId, fieldId, value) {
 const pr = payload.pull_request;
 const issues = pr ? L.linkedIssues(`${pr.title}\n${pr.body || ''}`) : [];
 
-if (event === 'pull_request' && ['opened','reopened','ready_for_review'].includes(action) && !pr.draft) {
+if (event === 'pull_request' && ['opened','reopened','ready_for_review','synchronize'].includes(action) && !pr.draft) {
+  if (!issues.length) { console.error('PR sem cartão ligado (Refs #NN).'); process.exit(1); }
   // 1) Revisão/Teste + Copilot + veredito Pendente; 5) links Claude/ChatGPT
   for (const n of issues) {
     const found = await itemForIssue(n); if (!found) continue;
@@ -55,8 +56,8 @@ if (event === 'pull_request' && ['opened','reopened','ready_for_review'].include
   await rest(`/repos/${repo}/pulls/${pr.number}/requested_reviewers`, 'POST',
     { reviewers: ['copilot-pull-request-reviewer[bot]'] }).catch(e => console.log('Copilot reviewer:', e.message));
 }
-if (event === 'pull_request_review' && action === 'submitted') {
-  const verdict = L.verdictFromReview(payload.review.state, payload.review.user.login);
+if (event === 'pull_request_review' && ['submitted','edited','dismissed'].includes(action)) {
+  const verdict = action === 'dismissed' ? L.VEREDITO.pendente : L.verdictFromReview(payload.review.state, payload.review.user.login);
   if (verdict) for (const n of issues) {
     const found = await itemForIssue(n); if (!found) continue;
     await setField(found.item.id, L.FIELDS.veredito, { singleSelectOptionId: verdict });
