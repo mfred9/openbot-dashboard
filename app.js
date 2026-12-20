@@ -91,6 +91,7 @@ function cardHtml(c) {
         <select id="move-${esc(c.id)}">${COLUMNS.map(([v, l]) => `<option value="${v}"${v === c.column_name ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <button type="button" data-act="move" data-id="${esc(c.id)}">Mover</button>
         <button type="button" class="secondary" data-act="edit" data-id="${esc(c.id)}">Editar</button>
+        <button type="button" class="secondary" data-act="copy-review" data-id="${esc(c.id)}">Copiar texto Claude/ChatGPT</button>
         ${ap.includes('sprint')
           ? `<button type="button" class="secondary" data-act="revoke-sprint" data-id="${esc(c.id)}">Revogar Sprint (Fred)</button>`
           : `<button type="button" class="secondary" data-act="approve-sprint" data-id="${esc(c.id)}">Aprovar Sprint (Fred)</button>`}
@@ -194,6 +195,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (act === 'toggle') { expanded.has(id) ? expanded.delete(id) : expanded.add(id); render(); }
     if (act === 'edit') openForm(state.cards.find((c) => c.id === id));
     if (act === 'move') guard(id, () => api({ action: 'move', id, actor: 'Fred', column_name: $('move-' + id).value }));
+    if (act === 'copy-review') {
+      const card = state.cards.find((c) => c.id === id);
+      const text = window.ReviewText.build(card, evidenceFor(id));
+      const done = () => { const el = $('err-' + id); if (el) { el.textContent = 'Copiado ✓'; el.style.color = '#34d399'; } };
+      const failCopy = () => { const el = $('err-' + id); if (el) el.textContent = 'Não foi possível copiar.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(failCopy);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy') ? done() : failCopy(); } catch { failCopy(); }
+        ta.remove();
+      }
+    }
     if (act === 'approve-sprint') guard(id, () => api({ action: 'approve', id, kind: 'sprint', approved_by: 'Fred' }));
     if (act === 'approve-deploy') guard(id, () => api({ action: 'approve', id, kind: 'deploy', approved_by: 'Fred' }));
     if (act === 'revoke-sprint') guard(id, () => api({ action: 'revoke_approval', id, kind: 'sprint', approved_by: 'Fred' }));
