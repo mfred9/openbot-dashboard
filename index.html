@@ -30,17 +30,12 @@
 
 <section id="filters" class="panel" hidden>
   <label>Pesquisa <input id="f-search" placeholder="#012 ou título"></label>
-  <label>App <select id="f-app"><option value="">Todas</option></select></label>
+  <label>Projeto <select id="f-app"><option value="">Todas</option></select></label>
   <label>Agente <select id="f-agent"><option value="">Todos</option></select></label>
   <label>Prioridade <select id="f-priority"><option value="">Todas</option><option>alta</option><option>media</option><option>baixa</option></select></label>
   <label class="check"><input id="f-blocked" type="checkbox"> Só bloqueados</label>
   <span id="status" class="muted"></span>
-  <span class="muted">Projetos:
-    <span style="color:#fbbf24">● Painel Solar</span>
-    <span style="color:#34d399">● Treino App</span>
-    <span style="color:#38bdf8">● OpenBot/Infra</span>
-    <span style="color:#94a3b8">● Outra</span>
-  </span>
+  <span class="muted" id="app-legend"></span>
 </section>
 
 <section id="card-form-box" class="panel" hidden>
@@ -69,6 +64,7 @@
 </section>
 
 <main id="board" hidden></main>
+<script src="/card-search.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

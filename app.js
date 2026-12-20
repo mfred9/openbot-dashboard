@@ -8,6 +8,7 @@ const COLUMNS = [
 const APPS = ['Painel Solar', 'Treino App', 'OpenBot/Infra', 'Outra'];
 const APP_COLORS = { 'Painel Solar': '#fbbf24', 'Treino App': '#34d399', 'OpenBot/Infra': '#38bdf8', 'Outra': '#94a3b8' };
 const fmtNumber = (n) => (n == null ? '#---' : '#' + String(n).padStart(3, '0'));
+const PRIORITY_COLORS = { alta: '#f87171', media: '#fbbf24', baixa: '#94a3b8' };
 const TYPES = ['correcao', 'melhoria', 'teste', 'infra', 'investigacao'];
 const AGENTS = ['', 'Coordenador', 'Programador', 'Revisor', 'Investigador'];
 let state = { cards: [], evidence: [], approvals: [], history: [] };
@@ -58,10 +59,9 @@ async function load() {
 function filtered() {
   const app = $('f-app').value, agent = $('f-agent').value, pri = $('f-priority').value;
   const blockedOnly = $('f-blocked').checked;
-  const q = ($('f-search').value || '').trim().toLowerCase();
-  const qNum = q.replace(/^#/, '').replace(/^0+(?=\d)/, '');
+  const q = $('f-search').value;
   return state.cards.filter((c) =>
-    (!q || c.title.toLowerCase().includes(q) || String(c.number) === qNum) &&
+    window.CardSearch.matches(c, q) &&
     (!app || c.app === app) && (!agent || c.agent === agent) &&
     (!pri || c.priority === pri) && (!blockedOnly || c.column_name === 'bloqueado'));
 }
@@ -105,7 +105,7 @@ function cardHtml(c) {
   return `<article class="card ${esc(c.priority)}" style="border-left-color:${color}">
     <h3 data-act="toggle" data-id="${esc(c.id)}"><span class="muted">${fmtNumber(c.number)}</span> ${esc(c.title)}</h3>
     <div class="meta">
-      <span class="badge" style="border:1px solid ${color};color:${color}">${esc(APPS.includes(c.app) ? c.app : 'Sem projeto')}</span><span class="badge">${esc(c.priority)}</span>
+      <span class="badge" style="border:1px solid ${color};color:${color}">${esc(APPS.includes(c.app) ? c.app : 'Sem projeto')}</span><span class="badge" style="border:1px solid ${PRIORITY_COLORS[c.priority] || '#94a3b8'};color:${PRIORITY_COLORS[c.priority] || '#94a3b8'}">${esc(c.priority)}</span>
       <span class="badge">${esc(c.effort)}</span>${c.agent ? `<span class="badge">${esc(c.agent)}</span>` : ''}
       ${ap.includes('sprint') ? '<span class="badge ok">Sprint aprovado</span>' : ''}
       ${ap.includes('deploy') ? '<span class="badge ok">Deploy aprovado</span>' : ''}
@@ -150,6 +150,8 @@ async function guard(id, fn) {
 
 document.addEventListener('DOMContentLoaded', () => {
   fillSelect($('f-app'), APPS, true);
+  $('app-legend').innerHTML = 'Projetos: ' + APPS.map((a) =>
+    `<span style="color:${APP_COLORS[a]}">● ${esc(a)}</span>`).join(' ');
   fillSelect($('f-agent'), AGENTS.filter(Boolean), true);
   fillSelect($('c-app'), APPS); $('c-app').insertAdjacentHTML('afterbegin', '<option value="">Selecionar projeto…</option>'); $('c-app').required = true; fillSelect($('c-type'), TYPES);
   fillSelect($('c-agent'), AGENTS); fillSelect($('c-column'), COLUMNS);
