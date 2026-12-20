@@ -1,4 +1,4 @@
-// API única do dashboard v1.1. Regras de segurança validadas no servidor.
+// API única do dashboard v1.5. Regras de segurança validadas no servidor.
 const { d1Query } = require('../lib/d1');
 const { ensureInitialized } = require('../lib/init');
 const { isAuthed, checkPassword, expectedHash } = require('../lib/auth');
@@ -36,7 +36,7 @@ async function validateMove(card, target) {
   if (!COLUMNS.includes(target)) return 'Coluna inválida.';
   if (target === 'sprint') {
     if (!clean(card.acceptance_criteria)) return 'Sem critérios de aceitação não entra no Sprint.';
-    const ap = await d1Query("SELECT id FROM approvals WHERE card_id=? AND kind='sprint'", [card.id]);
+    const ap = await d1Query("SELECT id FROM approvals WHERE card_id=? AND kind='sprint' AND status='active'", [card.id]);
     if (!ap.length) return 'Sem aprovação do Fred não entra no Sprint.';
   }
   if (target === 'pronto_deploy') {
@@ -48,7 +48,7 @@ async function validateMove(card, target) {
     if (!ev.length) return 'Sem evidência não fica Concluído/Decidido.';
   }
   if (target === 'publicado') {
-    const ap = await d1Query("SELECT id FROM approvals WHERE card_id=? AND kind='deploy'", [card.id]);
+    const ap = await d1Query("SELECT id FROM approvals WHERE card_id=? AND kind='deploy' AND status='active'", [card.id]);
     if (!ap.length) return 'Deploy de produção só com aprovação explícita do Fred.';
     const ev = await d1Query('SELECT id FROM evidence WHERE card_id=? LIMIT 1', [card.id]);
     if (!ev.length) return 'Sem evidência não fica Publicado.';
@@ -88,33 +88,41 @@ module.exports = async (req, res) => {
         d1Query('SELECT * FROM machine_status WHERE id=1'),
         d1Query('SELECT * FROM quota_snapshots ORDER BY created_at DESC LIMIT 20'),
       ]);
-      return send(res, 200, { ok: true, version: '1.1', cards, evidence, approvals, history: hist, agents, machine: machine[0] || null, quotas });
+      return send(res, 200, { ok: true, version: '1.5', cards, evidence, approvals, history: hist, agents, machine: machine[0] || null, quotas });
     }
 
     if (action === 'create') {
       const title = clean(body.title, 160);
       if (!title) return fail(res, 400, 'Título obrigatório.');
+      if (!APPS.includes(body.app)) return fail(res, 400, 'Projeto obrigatório: selecionar Painel Solar, Treino App, OpenBot/Infra ou Outra.');
       const id = 'card-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       const column = pick(body.column_name, COLUMNS, 'backlog');
       const card = {
-        id, title, description: clean(body.description), app: pick(body.app, APPS, 'Outra'),
+        id, title, description: clean(body.description), app: body.app,
         type: pick(body.type, TYPES, 'melhoria'), priority: pick(body.priority, PRIORITIES, 'media'),
         effort: pick(body.effort, EFFORTS, 'M'), agent: pick(body.agent, AGENTS, ''),
         column_name: 'backlog', acceptance_criteria: clean(body.acceptance_criteria),
         risks: clean(body.risks), blocked_reason: clean(body.blocked_reason, 300),
       };
+      // Contador atómico em schema_meta: UPDATE...RETURNING serializa
+      // criações simultâneas sem duplicar números.
+      const counter = await d1Query(
+        `UPDATE schema_meta SET value = CAST(value AS INTEGER) + 1, updated_at = datetime('now')
+         WHERE key = 'card_number_counter' RETURNING CAST(value AS INTEGER) AS n`);
+      if (!counter.length) return fail(res, 500, 'Contador de cartões não inicializado.');
+      card.number = counter[0].n;
       await d1Query(
-        `INSERT INTO cards (id,title,description,app,type,priority,effort,agent,column_name,acceptance_criteria,risks,blocked_reason)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [card.id, card.title, card.description, card.app, card.type, card.priority, card.effort, card.agent, card.column_name, card.acceptance_criteria, card.risks, card.blocked_reason]);
-      await history(id, body.actor, 'criado', title);
+        `INSERT INTO cards (id,number,title,description,app,type,priority,effort,agent,column_name,acceptance_criteria,risks,blocked_reason)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [card.id, card.number, card.title, card.description, card.app, card.type, card.priority, card.effort, card.agent, card.column_name, card.acceptance_criteria, card.risks, card.blocked_reason]);
+      await history(id, body.actor, 'criado', `#${String(card.number).padStart(3, '0')} ${title}`);
       if (column !== 'backlog') {
         const err = await validateMove(card, column);
         if (err) return fail(res, 422, `Cartão criado em Backlog. ${err}`);
         await d1Query("UPDATE cards SET column_name=?, updated_at=datetime('now') WHERE id=?", [column, id]);
         await history(id, body.actor, 'movido', `backlog → ${column}`);
       }
-      return send(res, 200, { ok: true, id });
+      return send(res, 200, { ok: true, id, number: card.number });
     }
 
     const id = clean(body.id, 120);
@@ -123,6 +131,9 @@ module.exports = async (req, res) => {
     if (!card) return fail(res, 404, 'Cartão não encontrado.');
 
     if (action === 'update') {
+      if (body.app !== undefined && !APPS.includes(body.app)) {
+        return fail(res, 400, 'Projeto obrigatório: selecionar Painel Solar, Treino App, OpenBot/Infra ou Outra.');
+      }
       const next = {
         title: clean(body.title, 160) || card.title,
         description: clean(body.description), app: pick(body.app, APPS, card.app),
@@ -151,13 +162,32 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
-    if (action === 'approve') {
+    if (action === 'approve' || action === 'revoke_approval') {
       const kind = pick(body.kind, ['sprint', 'deploy'], '');
       if (!kind) return fail(res, 400, 'Tipo de aprovação inválido.');
-      if (clean(body.approved_by, 60) !== 'Fred') return fail(res, 403, 'Só o Fred aprova Sprint/deploy.');
-      await d1Query('INSERT OR IGNORE INTO approvals (card_id, kind, approved_by) VALUES (?,?,?)', [id, kind, 'Fred']);
-      await history(id, 'Fred', 'aprovado', kind);
-      return send(res, 200, { ok: true });
+      if (clean(body.approved_by, 60) !== 'Fred') return fail(res, 403, 'Só o Fred aprova/revoga Sprint/deploy.');
+      const active = await d1Query(
+        "SELECT id FROM approvals WHERE card_id=? AND kind=? AND status='active'", [id, kind]);
+      if (action === 'revoke_approval') {
+        if (!active.length) return fail(res, 422, 'Sem aprovação ativa para revogar.');
+        await d1Query(
+          "UPDATE approvals SET status='revoked', revoked_at=? WHERE id=? AND status='active'",
+          [Math.floor(Date.now() / 1000), active[0].id]);
+        await history(id, 'Fred', 'aprovação revogada', `${kind} #${active[0].id}`);
+        return send(res, 200, { ok: true, revoked_id: active[0].id });
+      }
+      if (active.length) return send(res, 200, { ok: true, approval_id: active[0].id, already_active: true });
+      const inserted = await d1Query(
+        "INSERT INTO approvals (card_id, kind, approved_by, status) VALUES (?,?,?,'active') RETURNING id",
+        [id, kind, 'Fred']);
+      const newId = inserted[0] && inserted[0].id;
+      // Aprovações revogadas anteriores ficam substituídas pela nova,
+      // preservando histórico e gerando novo dedupe para o Wake.
+      await d1Query(
+        "UPDATE approvals SET status='superseded', superseded_by=? WHERE card_id=? AND kind=? AND status='revoked'",
+        [newId, id, kind]);
+      await history(id, 'Fred', 'aprovado', `${kind} #${newId}`);
+      return send(res, 200, { ok: true, approval_id: newId });
     }
 
     if (action === 'evidence') {
