@@ -77,6 +77,7 @@ function cardHtml(c) {
   if (open) {
     details = `<div class="details">
       ${c.description ? `<p>${esc(c.description)}</p>` : ''}
+      ${window.ReviewText.extractSection(c.description) ? `<p><strong>Claude/ChatGPT</strong></p><pre id="review-${esc(c.id)}" style="white-space:pre-wrap;user-select:text">${esc(window.ReviewText.extractSection(c.description))}</pre>` : ''}
       ${c.acceptance_criteria ? `<p><strong>Critérios:</strong> ${esc(c.acceptance_criteria)}</p>` : '<p class="error">Sem critérios de aceitação</p>'}
       ${c.risks ? `<p><strong>Riscos:</strong> ${esc(c.risks)}</p>` : ''}
       ${c.blocked_reason ? `<p><strong>Bloqueio:</strong> ${esc(c.blocked_reason)}</p>` : ''}
@@ -91,7 +92,7 @@ function cardHtml(c) {
         <select id="move-${esc(c.id)}">${COLUMNS.map(([v, l]) => `<option value="${v}"${v === c.column_name ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <button type="button" data-act="move" data-id="${esc(c.id)}">Mover</button>
         <button type="button" class="secondary" data-act="edit" data-id="${esc(c.id)}">Editar</button>
-        <button type="button" class="secondary" data-act="copy-review" data-id="${esc(c.id)}">Copiar texto Claude/ChatGPT</button>
+        ${window.ReviewText.extractSection(c.description) ? `<button type="button" class="secondary" data-act="copy-review" data-id="${esc(c.id)}">Copiar texto Claude/ChatGPT</button>` : ''}
         ${ap.includes('sprint')
           ? `<button type="button" class="secondary" data-act="revoke-sprint" data-id="${esc(c.id)}">Revogar Sprint (Fred)</button>`
           : `<button type="button" class="secondary" data-act="approve-sprint" data-id="${esc(c.id)}">Aprovar Sprint (Fred)</button>`}
@@ -199,7 +200,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const card = state.cards.find((c) => c.id === id);
       const text = window.ReviewText.build(card, evidenceFor(id));
       const done = () => { const el = $('err-' + id); if (el) { el.textContent = 'Copiado ✓'; el.style.color = '#34d399'; } };
-      const failCopy = () => { const el = $('err-' + id); if (el) el.textContent = 'Não foi possível copiar.'; };
+      const failCopy = () => {
+        const pre = $('review-' + id);
+        if (pre) {
+          const range = document.createRange(); range.selectNodeContents(pre);
+          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        }
+        const el = $('err-' + id);
+        if (el) { el.textContent = 'Cópia automática falhou: texto selecionado, copia manualmente.'; el.style.color = '#fbbf24'; }
+      };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done).catch(failCopy);
       } else {
