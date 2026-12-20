@@ -40,8 +40,12 @@ function reviewLinks(args) {
     text: base, claudeText, chatgptText,
   };
 }
-// Gate 3: Sprint/deploy/merge só com Aprovação Fred = Aprovado.
-function gateAllows(aprovacao) { return aprovacao === 'Aprovado'; }
+// Gate 3: merge/deploy só com Aprovação Fred = Aprovado E veredito
+// revisão APROVAR registado, salvo dispensa explícita do Fred no cartão
+// (label dispensa-revisao-fred). Lição Nº12 publicado sem revisão.
+function gateAllows(aprovacao, veredito, dispensa) {
+  return aprovacao === 'Aprovado' && (veredito === 'APROVAR' || dispensa === true);
+}
 function verdictFromReview(state, login) {
   if (!/copilot/i.test(login || '')) return null;
   if (state === 'APPROVED') return VEREDITO.aprovar;
