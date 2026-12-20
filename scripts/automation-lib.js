@@ -20,13 +20,24 @@ function linkedIssues(text) {
   let m; while ((m = re.exec(String(text || '')))) out.add(Number(m[1]));
   return [...out];
 }
-function reviewLinks({ numero, title, prUrl, issueUrl }) {
+// Base única de revisão; só a linha do executor muda (Zé/Claude/ChatGPT).
+function reviewBase({ numero, title, prUrl, issueUrl }) {
   const head = `${numero == null ? '' : numero + ' - '}${title}`;
-  const text = `${head}\nUsa exatamente este título na conversa. Revê o PR ${prUrl} do cartão ${issueUrl}. Veredito APROVAR, CORRIGIR ou BLOQUEAR, com bugs por gravidade e ficheiro/linha. Termina com bloco RESULTADO PARA O ZÉ.`;
+  return `${head}\nUsa exatamente este título na conversa. Cartão: ${issueUrl}\nPR: ${prUrl}\nDiff: ${prUrl}.diff\nRevê contra os critérios do cartão. Veredito APROVAR, CORRIGIR ou BLOQUEAR, bugs por gravidade com ficheiro/linha, riscos. Termina com bloco RESULTADO PARA O ZÉ (verificador, cartão, veredito, ficheiros lidos, resumo, bugs, riscos, recomendação).`;
+}
+const EXECUTOR_LINE = {
+  ze: 'Executor Zé Programador: corrige só o aprovado, branch/PR/preview, sem deploy.',
+  claude: 'Verificador Claude: revisão principal, lê o diff completo.',
+  chatgpt: 'Verificador ChatGPT: segunda opinião independente, sem ver o parecer do Claude.',
+};
+function reviewLinks(args) {
+  const base = reviewBase(args);
+  const claudeText = `${base}\n${EXECUTOR_LINE.claude}`;
+  const chatgptText = `${base}\n${EXECUTOR_LINE.chatgpt}`;
   return {
-    claude: `https://claude.ai/new?project=${CLAUDE_PROJECT}&q=${encodeURIComponent(text)}`,
-    chatgpt: `https://chatgpt.com/?q=${encodeURIComponent(text)}`,
-    text,
+    claude: `https://claude.ai/new?project=${CLAUDE_PROJECT}&q=${encodeURIComponent(claudeText)}`,
+    chatgpt: `https://chatgpt.com/?q=${encodeURIComponent(chatgptText)}`,
+    text: base, claudeText, chatgptText,
   };
 }
 // Gate 3: Sprint/deploy/merge só com Aprovação Fred = Aprovado.
@@ -37,4 +48,4 @@ function verdictFromReview(state, login) {
   if (state === 'CHANGES_REQUESTED') return VEREDITO.corrigir;
   return VEREDITO.pendente;
 }
-module.exports = { PROJECT_ID, FIELDS, STATUS, VEREDITO, linkedIssues, reviewLinks, gateAllows, verdictFromReview };
+module.exports = { PROJECT_ID, FIELDS, STATUS, VEREDITO, linkedIssues, reviewLinks, reviewBase, EXECUTOR_LINE, gateAllows, verdictFromReview };

@@ -7,3 +7,9 @@ test('gate só Aprovado',()=>{assert.ok(L.gateAllows('Aprovado'));assert.ok(!L.g
 test('veredito Copilot',()=>{assert.strictEqual(L.verdictFromReview('APPROVED','copilot-pull-request-reviewer[bot]'),L.VEREDITO.aprovar);
  assert.strictEqual(L.verdictFromReview('CHANGES_REQUESTED','Copilot'),L.VEREDITO.corrigir);
  assert.strictEqual(L.verdictFromReview('APPROVED','mfred9'),null);});
+test('base única, só linha executor muda, diff incluído',()=>{
+ const l=L.reviewLinks({numero:12,title:'Automação',prUrl:'https://github.com/x/pull/22',issueUrl:'https://github.com/x/issues/21'});
+ assert.match(l.text,/pull\/22\.diff/);
+ assert.ok(l.claudeText.startsWith(l.text));assert.ok(l.chatgptText.startsWith(l.text));
+ assert.notStrictEqual(l.claudeText,l.chatgptText);
+});
