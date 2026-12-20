@@ -1,6 +1,6 @@
-// Service worker v1.4: shell offline, API nunca em cache.
-const CACHE = 'dashboard-scrum-v1.4';
-const SHELL = ['/', '/index.html', '/styles.css', '/app.js' , '/manifest.webmanifest', '/card-search.js'];
+// Service worker v1.5: shell offline, API nunca em cache.
+const CACHE = 'dashboard-scrum-v1.5';
+const SHELL = ['/', '/index.html', '/styles.css', '/app.js' , '/manifest.webmanifest', '/card-search.js', '/review-text.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));

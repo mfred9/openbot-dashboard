@@ -1,4 +1,4 @@
-# Dashboard Scrum OpenBot v1.4
+# Dashboard Scrum OpenBot v1.5
 
 Quadro Kanban dos agentes: Backlog → Sprint → Em curso → Revisão/Teste → Pronto para deploy → Publicado / Concluído/Decidido + Bloqueado. Novos cartões entram no Backlog; a antiga coluna Ideias foi removida na v1.2 e cartões que lá estivessem migram para Backlog com histórico.
 Tutor fora do quadro. Wake automático **não** está ativo no MVP.
@@ -21,8 +21,9 @@ Tutor fora do quadro. Wake automático **não** está ativo no MVP.
 - Concluído/Decidido (trabalho/decisões sem deploy) exige evidência.
 - Aprovações Sprint/deploy são revogáveis pelo Fred (`revoke_approval`);
   reaprovação gera novo `approval_id` e substitui a revogada, com histórico.
+- Botão «Copiar texto Claude/ChatGPT» em cada cartão: copia só a secção Claude/Chatgpt da descrição ou gera texto de revisão com bloco RESULTADO PARA O ZÉ.
 - Cartões numerados #001… estáveis (backfill atómico por criação, contador atómico, nunca reutilizados), cor por projeto no cartão/legenda e projeto obrigatório ao criar/editar (validado no servidor).
-- PWA instalável (v1.4): manifest + ícones 192/512 + service worker; API autenticada nunca em cache, navegação rede-primeiro para não ficar preso a versão antiga.
+- PWA instalável (v1.5): manifest + ícones 192/512 + service worker; API autenticada nunca em cache, navegação rede-primeiro para não ficar preso a versão antiga.
 - Wake Fase 1 v4 preparado em `lib/wake.js` mas **inativo**: sem cron/adapters
   ligados, kill switches desligados por omissão (`WAKE_ENABLED` + `wake_control`),
   sem segredos. Ativação exige decisão separada do Fred.
