@@ -18,3 +18,11 @@ function somas(cards){
  return out;
 }
 module.exports={SP_VALIDOS,SEVERIDADES,spValido,severidadeValida,prontoEmCurso,somas};
+// Paginação genérica testável: fetchPage(cursor) -> {nodes,pageInfo}
+async function paginar(fetchPage){
+ const out=[];let cursor=null;
+ do{const p=await fetchPage(cursor);out.push(...p.nodes);
+  cursor=p.pageInfo&&p.pageInfo.hasNextPage?p.pageInfo.endCursor:null;}while(cursor);
+ return out;
+}
+module.exports.paginar=paginar;

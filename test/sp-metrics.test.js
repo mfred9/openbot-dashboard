@@ -23,3 +23,8 @@ test('validado exige evidência+aprovação Fred',()=>{
 test('pronto Em curso exige SP+severidade',()=>{
  assert.ok(M.prontoEmCurso({sp:3,severidade:'Medium'}));
  assert.ok(!M.prontoEmCurso({sp:3}));assert.ok(!M.prontoEmCurso({severidade:'Low'}));});
+test('paginar comentários/campos várias páginas',async()=>{
+ const pages=[{nodes:[1,2],pageInfo:{hasNextPage:true,endCursor:'a'}},
+  {nodes:[3],pageInfo:{hasNextPage:true,endCursor:'b'}},
+  {nodes:[4],pageInfo:{hasNextPage:false,endCursor:null}}];
+ let i=0;assert.deepStrictEqual(await M.paginar(async()=>pages[i++]),[1,2,3,4]);});

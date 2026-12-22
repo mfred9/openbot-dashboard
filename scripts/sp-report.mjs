@@ -24,4 +24,16 @@ const cards = allItems.filter(i=>i.content && i.content.repository).map(i=>{
   veredito:fv['Veredito revisão'], aprovacaoFred:fv['Aprovação Fred'],
   evidencia:i.content.comments.nodes.some(c=>/evid[êe]ncia/i.test(c.body)) };
 });
+for (const c of cards) {
+ if (c.evidencia) continue;
+ const [owner,name]=c.repo.split('/');
+ const comments=await M.paginar(async cursor=>{
+  const r=await fetch('https://api.github.com/graphql',{method:'POST',
+   headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+   body:JSON.stringify({query:`query($o:String!,$n:String!,$num:Int!,$cursor:String){repository(owner:$o,name:$n){issue(number:$num){comments(first:100,after:$cursor){nodes{body} pageInfo{hasNextPage endCursor}}}}}`,
+    variables:{o:owner,n:name,num:c.issue,cursor}})});
+  const d=await r.json(); if(d.errors) throw new Error(JSON.stringify(d.errors));
+  return d.data.repository.issue.comments;});
+ c.evidencia=comments.some(x=>/evid[êe]ncia/i.test(x.body));
+}
 console.log(JSON.stringify(M.somas(cards),null,2));
