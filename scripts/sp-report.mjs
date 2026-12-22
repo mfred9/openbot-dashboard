@@ -3,10 +3,7 @@ import { createRequire } from 'node:module';
 const M = createRequire(import.meta.url)('./sp-metrics-lib.js');
 const token = process.env.PROJECT_TOKEN;
 if (!token) { console.error('PROJECT_TOKEN em falta'); process.exit(1); }
-const query = `query($cursor:String){node(id:"PVT_kwHOAHa9jc4BwhET"){... on ProjectV2{items(first:100,after:$cursor){nodes{
- content{... on Issue{number repository{nameWithOwner} comments(first:100){nodes{body}}}}
- fieldValues(first:50){pageInfo{hasNextPage} nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}}
- ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}} pageInfo{hasNextPage endCursor}}}`;
+const query = `query($cursor:String){node(id:"PVT_kwHOAHa9jc4BwhET"){... on ProjectV2{items(first:100,after:$cursor){pageInfo{hasNextPage endCursor} nodes{id content{... on Issue{number repository{nameWithOwner} comments(first:100){nodes{body}}}} fieldValues(first:50){pageInfo{hasNextPage} nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`;
 let cursor=null; const allItems=[];
 do {
  const r = await fetch('https://api.github.com/graphql', { method:'POST',

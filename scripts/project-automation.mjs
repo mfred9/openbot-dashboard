@@ -43,7 +43,7 @@ async function setField(itemId, fieldId, value) {
 
 // Gate Em curso: cartão sem SP válido/Severidade volta a Bloqueado.
 if (event === 'projects_v2_item') {
-  let cursor=null; const allGateItems=[]; do { const d = await gql(pToken, `query($cursor:String){node(id:"${L.PROJECT_ID}"){... on ProjectV2{items(first:100,after:$cursor){nodes{id content{... on Issue{number id repository{nameWithOwner}}} fieldValues(first:50){pageInfo{hasNextPage} nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}} pageInfo{hasNextPage endCursor}}}`,{cursor});
+  let cursor=null; const allGateItems=[]; do { const d = await gql(pToken, `query($cursor:String){node(id:"${L.PROJECT_ID}"){... on ProjectV2{items(first:100,after:$cursor){pageInfo{hasNextPage endCursor} nodes{id content{... on Issue{number id repository{nameWithOwner}}} fieldValues(first:50){pageInfo{hasNextPage} nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`,{cursor});
   allGateItems.push(...d.node.items.nodes); cursor=d.node.items.pageInfo?.hasNextPage?d.node.items.pageInfo.endCursor:null; } while(cursor);
   for (const it of allGateItems) {
     if (!it.content || !it.content.repository) continue; // PR/draft sem repo ignorados
