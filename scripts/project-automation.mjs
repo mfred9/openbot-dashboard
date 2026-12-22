@@ -26,7 +26,7 @@ async function rest(path, method='GET', body) {
 const pToken = process.env.PROJECT_TOKEN;
 async function itemForIssue(number) {
   const [owner, name] = repo.split('/');
-  const d = await gql(pToken, `query($o:String!,$n:String!,$num:Int!){repository(owner:$o,name:$n){issue(number:$num){id title url labels(first:20){nodes{name}} timelineItems(first:50,itemTypes:[LABELED_EVENT,UNLABELED_EVENT]){nodes{__typename ... on LabeledEvent{label{name} actor{login} createdAt} ... on UnlabeledEvent{label{name} actor{login} createdAt}}} projectItems(first:10){nodes{id project{id} fieldValues(first:50){pageInfo{hasNextPage} nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`,
+  const d = await gql(pToken, `query($o:String!,$n:String!,$num:Int!){repository(owner:$o,name:$n){issue(number:$num){id title url labels(first:20){nodes{name}} timelineItems(first:50,itemTypes:[LABELED_EVENT,UNLABELED_EVENT]){nodes{__typename ... on LabeledEvent{label{name} actor{login} createdAt} ... on UnlabeledEvent{label{name} actor{login} createdAt}}} projectItems(first:10){nodes{id project{id} fieldValues(first:50){pageInfo{hasNextPage} nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}} pageInfo{hasNextPage endCursor}}}`,
     { o: owner, n: name, num: number });
   const issue = d.repository.issue;
   const item = issue.projectItems.nodes.find(i => i.project.id === L.PROJECT_ID);
@@ -43,7 +43,7 @@ async function setField(itemId, fieldId, value) {
 
 // Gate Em curso: cartão sem SP válido/Severidade volta a Bloqueado.
 if (event === 'projects_v2_item') {
-  let cursor=null; const allGateItems=[]; do { const d = await gql(pToken, `query($cursor:String){node(id:"${L.PROJECT_ID}"){... on ProjectV2{items(first:100,after:$cursor){nodes{id content{... on Issue{number id repository{nameWithOwner}}} pageInfo{hasNextPage endCursor} fieldValues(first:50){pageInfo{hasNextPage} nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`,{cursor});
+  let cursor=null; const allGateItems=[]; do { const d = await gql(pToken, `query($cursor:String){node(id:"${L.PROJECT_ID}"){... on ProjectV2{items(first:100,after:$cursor){nodes{id content{... on Issue{number id repository{nameWithOwner}}} fieldValues(first:50){pageInfo{hasNextPage} nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}} pageInfo{hasNextPage endCursor}}}`,{cursor});
   allGateItems.push(...d.node.items.nodes); cursor=d.node.items.pageInfo?.hasNextPage?d.node.items.pageInfo.endCursor:null; } while(cursor);
   for (const it of allGateItems) {
     if (!it.content || !it.content.repository) continue; // PR/draft sem repo ignorados
