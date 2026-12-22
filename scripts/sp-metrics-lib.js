@@ -26,3 +26,6 @@ async function paginar(fetchPage){
  return out;
 }
 module.exports.paginar=paginar;
+
+function assertNaoTruncado(pageInfo){if(pageInfo&&pageInfo.hasNextPage)throw new Error('fieldValues truncados');}
+module.exports.assertNaoTruncado=assertNaoTruncado;

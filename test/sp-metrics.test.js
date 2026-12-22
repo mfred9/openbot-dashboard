@@ -28,3 +28,6 @@ test('paginar comentários/campos várias páginas',async()=>{
   {nodes:[3],pageInfo:{hasNextPage:true,endCursor:'b'}},
   {nodes:[4],pageInfo:{hasNextPage:false,endCursor:null}}];
  let i=0;assert.deepStrictEqual(await M.paginar(async()=>pages[i++]),[1,2,3,4]);});
+test('truncado falha fechado',()=>{
+ assert.throws(()=>M.assertNaoTruncado({hasNextPage:true}),/truncados/);
+ M.assertNaoTruncado({hasNextPage:false});M.assertNaoTruncado(null);});
