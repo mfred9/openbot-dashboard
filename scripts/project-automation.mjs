@@ -69,7 +69,7 @@ if (process.env.GATE_CHECK === '1') {
   if (!issues.length) { console.error('PR sem cartão ligado (Refs #NN).'); process.exit(1); }
   for (const n of issues) {
     const found = await itemForIssue(n);
-    if (!found || !M.spValido(found.fields['SP']) || !found.fields['Severidade']) {
+    if (!found || !M.spValido(found.fields['SP']) || !M.severidadeValida(found.fields['Severidade'])) {
       console.error(`Gate: cartão issue #${n} sem SP válido 1/2/3/5/8 ou Severidade.`); process.exit(1); }
     if (!L.gateAllows(found.fields['Aprovação Fred'], found.fields['Veredito revisão'], found.dispensa)) {
       console.error(`Gate: cartão issue #${n} sem Aprovação Fred=Aprovado + veredito APROVAR (ou dispensa).`); process.exit(1);

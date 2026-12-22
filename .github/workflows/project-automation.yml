@@ -68,3 +68,12 @@ jobs:
           REVIEW_API_URL: ${{ vars.REVIEW_API_URL }}
           REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
         run: node scripts/auto-review.mjs
+
+  sp-report:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node scripts/sp-report.mjs
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
