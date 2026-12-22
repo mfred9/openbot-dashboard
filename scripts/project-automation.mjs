@@ -42,9 +42,10 @@ async function setField(itemId, fieldId, value) {
 
 // Gate Em curso: cartão sem SP válido/Severidade volta a Bloqueado.
 if (event === 'projects_v2_item') {
-  const d = await gql(pToken, `query{node(id:"${L.PROJECT_ID}"){... on ProjectV2{items(first:100){nodes{id content{... on Issue{number id repository{nameWithOwner}}} fieldValues(first:20){nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`);
-  for (const it of d.node.items.nodes) {
-    if (!it.content) continue;
+  let cursor=null; const allGateItems=[]; do { const d = await gql(pToken, `query($cursor:String){node(id:"${L.PROJECT_ID}"){... on ProjectV2{items(first:100,after:$cursor){nodes{id content{... on Issue{number id repository{nameWithOwner}}} pageInfo{hasNextPage endCursor} fieldValues(first:50){nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`,{cursor});
+  allGateItems.push(...d.node.items.nodes); cursor=d.node.items.pageInfo?.hasNextPage?d.node.items.pageInfo.endCursor:null; } while(cursor);
+  for (const it of allGateItems) {
+    if (!it.content || !it.content.repository) continue; // PR/draft sem repo ignorados
     const fv = {}; for (const v of it.fieldValues.nodes) if (v.field) fv[v.field.name] = v.name ?? v.number;
     if (fv.Status === 'Em curso' && !M.prontoEmCurso({ sp: fv.SP, severidade: fv.Severidade })) {
       await setField(it.id, L.FIELDS.status, { singleSelectOptionId: L.STATUS.bloqueado });
