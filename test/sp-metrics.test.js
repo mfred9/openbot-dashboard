@@ -12,12 +12,12 @@ test('somas sem duplicar, validados só APROVAR publicado',()=>{
  assert.deepStrictEqual(s.invalidos,['mfred9/Solar#3']);});
 test('severidade inválida e dedupe repo#issue',()=>{
  const s=M.somas([{repo:'a/b',issue:1,sp:2,severidade:'Urgente',coluna:'Backlog'},
-  {repo:'a/b',issue:2,sp:2,severidade:'Low',coluna:'Backlog'},
-  {repo:'a/b',issue:2,sp:2,severidade:'Low',coluna:'Backlog'},
-  {repo:'c/d',issue:2,sp:3,severidade:'Low',coluna:'Backlog'}]);
+  {repo:'a/b',issue:2,sp:2,severidade:'Low',coluna:'Backlog',executor:'Claude',projeto:'solar'},
+  {repo:'a/b',issue:2,sp:2,severidade:'Low',coluna:'Backlog',executor:'Claude',projeto:'solar'},
+  {repo:'c/d',issue:2,sp:3,severidade:'Low',coluna:'Backlog',executor:'Claude',projeto:'solar'}]);
  assert.strictEqual(s.total,5);assert.deepStrictEqual(s.invalidos,['a/b#1']);});
 test('validado exige evidência+aprovação Fred',()=>{
- const base={repo:'a/b',issue:1,sp:3,severidade:'High',coluna:'Publicado',veredito:'APROVAR'};
+ const base={repo:'a/b',issue:1,sp:3,severidade:'High',coluna:'Publicado',veredito:'APROVAR',executor:'Claude',projeto:'solar'};
  assert.strictEqual(M.somas([base]).validados,0);
  assert.strictEqual(M.somas([{...base,aprovacaoFred:'Aprovado',evidencia:true}]).validados,3);});
 test('pronto Em curso exige SP+severidade',()=>{

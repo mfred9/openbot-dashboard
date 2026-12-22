@@ -7,6 +7,9 @@ on:
   deployment_status:
   issues:
     types: [labeled, unlabeled, edited]
+  workflow_dispatch:
+  projects_v2_item:
+    types: [edited]
 concurrency:
   group: cartoes-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
@@ -77,3 +80,16 @@ jobs:
       - run: node scripts/sp-report.mjs
         env:
           PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+
+  gate-em-curso:
+    if: github.event_name == 'projects_v2_item'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node scripts/project-automation.mjs
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          PAYLOAD: ${{ toJson(github.event) }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

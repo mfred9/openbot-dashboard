@@ -8,7 +8,7 @@ function somas(cards){
  for(const c of cards){
   const key=`${c.repo||''}#${c.issue??c.numero}`;
   if(seen.has(key))continue;seen.add(key);
-  if(!spValido(c.sp)||!severidadeValida(c.severidade)){out.invalidos.push(key);continue;}
+  if(!spValido(c.sp)||!severidadeValida(c.severidade)||!c.executor||!c.projeto||!c.coluna){out.invalidos.push(key);continue;}
   out.total+=c.sp;
   for(const[dim,val]of[['executor',c.executor],['projeto',c.projeto],['coluna',c.coluna],['severidade',c.severidade]])
    if(val)out[dim][val]=(out[dim][val]||0)+c.sp;

@@ -39,6 +39,21 @@ async function setField(itemId, fieldId, value) {
   await gql(pToken, `mutation($p:ID!,$i:ID!,$f:ID!,$v:ProjectV2FieldValue!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:$v}){projectV2Item{id}}}`,
     { p: L.PROJECT_ID, i: itemId, f: fieldId, v: value });
 }
+
+// Gate Em curso: cartão sem SP válido/Severidade volta a Bloqueado.
+if (event === 'projects_v2_item') {
+  const d = await gql(pToken, `query{node(id:"${L.PROJECT_ID}"){... on ProjectV2{items(first:100){nodes{id content{... on Issue{number id repository{nameWithOwner}}} fieldValues(first:20){nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} ... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}`);
+  for (const it of d.node.items.nodes) {
+    if (!it.content) continue;
+    const fv = {}; for (const v of it.fieldValues.nodes) if (v.field) fv[v.field.name] = v.name ?? v.number;
+    if (fv.Status === 'Em curso' && !M.prontoEmCurso({ sp: fv.SP, severidade: fv.Severidade })) {
+      await setField(it.id, L.FIELDS.status, { singleSelectOptionId: L.STATUS.bloqueado });
+      console.error(`Gate Em curso: ${it.content.repository.nameWithOwner}#${it.content.number} sem SP/Severidade -> Bloqueado`);
+    }
+  }
+  process.exit(0);
+}
+
 const pr = payload.pull_request;
 const issues = pr ? L.linkedIssues(`${pr.title}\n${pr.body || ''}`) : [];
 
