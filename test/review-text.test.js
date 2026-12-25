@@ -35,3 +35,58 @@ test('heading inline na mesma linha não é título', () => {
   assert.strictEqual(extractSection('## Claude/Chatgpt rever o PR\nTexto.'), '');
   assert.strictEqual(extractSection('Claude/Chatgpt rever o PR\nTexto.'), '');
 });
+
+// PILOTO 1 — casos-limite acrescentados sem duplicar a cobertura existente.
+test('descrição vazia, nula, indefinida ou só espaços não tem secção', () => {
+  assert.strictEqual(extractSection(''), '');
+  assert.strictEqual(extractSection(null), '');
+  assert.strictEqual(extractSection(undefined), '');
+  assert.strictEqual(extractSection('   \n  \n'), '');
+});
+test('título sem conteúdo a seguir devolve vazio', () => {
+  assert.strictEqual(extractSection('Claude/Chatgpt'), '');
+  assert.strictEqual(extractSection('Claude/Chatgpt\n   \n\t\n'), '');
+  assert.strictEqual(extractSection('Claude/Chatgpt\n\n## Outra\nX'), '');
+});
+test('variantes válidas de título: bold, dois-pontos, espaços, caixa, heading', () => {
+  for (const titulo of [
+    '**Claude/ChatGPT**', '**Claude/ChatGPT:**', '**Claude/ChatGPT**:',
+    'Claude/Chatgpt:', 'Claude / ChatGPT', 'CLAUDE/CHATGPT',
+    '### Claude/Chatgpt', '   Claude/Chatgpt', '\tClaude/Chatgpt',
+    'Claude/Chatgpt   ', '*Claude/ChatGPT*',
+  ]) {
+    assert.strictEqual(extractSection(`${titulo}\nTexto.`), 'Texto.', titulo);
+  }
+});
+test('heading de nível 4 não é título de secção', () => {
+  assert.strictEqual(extractSection('#### Claude/Chatgpt\nTexto.'), '');
+});
+test('CRLF: extrai a secção e para no heading seguinte', () => {
+  const d = 'Intro\r\nClaude/Chatgpt\r\nLinha 1\r\nLinha 2\r\n## Outra\r\nFora';
+  assert.strictEqual(extractSection(d), 'Linha 1\r\nLinha 2');
+});
+test('múltiplas ocorrências: a primeira secção manda, a segunda é conteúdo', () => {
+  const d = 'Claude/Chatgpt\nPrimeira.\nClaude/Chatgpt\nSegunda.';
+  assert.strictEqual(extractSection(d), 'Primeira.\nClaude/Chatgpt\nSegunda.');
+});
+test('primeira secção vazia não salta para a segunda (comportamento atual)', () => {
+  // Documentado como problema conhecido no relatório do PILOTO 1:
+  // a primeira ocorrência vazia devolve '' mesmo havendo secção válida depois.
+  const d = 'Claude/Chatgpt\n## Notas\nFora\nClaude/Chatgpt\nSegunda válida.';
+  assert.strictEqual(extractSection(d), '');
+});
+test('fronteiras entre secções: label com texto na linha não termina a secção', () => {
+  const d = 'Claude/Chatgpt\nRiscos: atenção a isto\nContinua dentro.';
+  assert.strictEqual(extractSection(d), 'Riscos: atenção a isto\nContinua dentro.');
+});
+test('fronteiras entre secções: heading sem espaço não termina a secção', () => {
+  const d = 'Claude/Chatgpt\nDentro.\n##Outra\nContinua.';
+  assert.strictEqual(extractSection(d), 'Dentro.\n##Outra\nContinua.');
+});
+test('build sem número nem projeto e sem evidências', () => {
+  const t = build({ title: 'T', column_name: 'c', priority: 'p', effort: 'e' }, null);
+  assert.match(t, /Cartão: T/);
+  assert.match(t, /Projeto: Sem projeto/);
+  assert.doesNotMatch(t, /Evidências:/);
+  assert.doesNotMatch(t, /Descrição:/);
+});
