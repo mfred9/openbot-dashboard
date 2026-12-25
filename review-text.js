@@ -7,7 +7,7 @@
   else root.ReviewText = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   function extractSection(description) {
-    const text = String(description || '');
+    const text = String(description || '').replace(/\r\n/g, '\n');
     const lines = text.split('\n');
     // Título ancorado: a linha é só «Claude/Chatgpt» (heading/bold/dois-pontos
     // opcionais). Menções em frases não contam como secção.
