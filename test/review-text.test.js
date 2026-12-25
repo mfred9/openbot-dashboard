@@ -61,9 +61,15 @@ test('variantes válidas de título: bold, dois-pontos, espaços, caixa, heading
 test('heading de nível 4 não é título de secção', () => {
   assert.strictEqual(extractSection('#### Claude/Chatgpt\nTexto.'), '');
 });
-test('CRLF: extrai a secção e para no heading seguinte', () => {
+test('CRLF: extrai a secção sem \\r e para no heading seguinte', () => {
   const d = 'Intro\r\nClaude/Chatgpt\r\nLinha 1\r\nLinha 2\r\n## Outra\r\nFora';
-  assert.strictEqual(extractSection(d), 'Linha 1\r\nLinha 2');
+  const s = extractSection(d);
+  assert.strictEqual(s, 'Linha 1\nLinha 2');
+  assert.ok(!s.includes('\r'));
+});
+test('CRLF: resultado igual ao equivalente LF', () => {
+  const lf = 'Claude/Chatgpt\nRevê o PR.\nVeredito.\nRiscos:\nFora.';
+  assert.strictEqual(extractSection(lf.replace(/\n/g, '\r\n')), extractSection(lf));
 });
 test('múltiplas ocorrências: a primeira secção manda, a segunda é conteúdo', () => {
   const d = 'Claude/Chatgpt\nPrimeira.\nClaude/Chatgpt\nSegunda.';
